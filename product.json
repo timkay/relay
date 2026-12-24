@@ -6,6 +6,7 @@
     "tests/test_relay_audio_timing.cjs",
     "tests/test_relay_auth_feedback.cjs",
     "tests/test_relay_video_pause_capability.cjs",
+    "tests/test_relay_qt_rendering.mjs",
     "tests/test_relay_host_sharing.mjs"
   ]
 }

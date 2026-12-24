@@ -187,7 +187,7 @@ export class Adapter extends GtkWebViewAdapter {
       viewer.viewerBackend = 'Qt / Chromium';
       if (rdpVideo) viewer.rdpVideoChoice = {available:true, viewer:'qt',
         hardwareAcceleration:'prefer-software',
-        description:'Qt WebEngine / Chromium; installed H.264 decoding and GPU presentation'};
+        description:'Qt WebEngine / Chromium; installed H.264 decoding and Qt presentation'};
       const adapter = new QtRemoteAdapter(this.qtAvailability.program, this.relayWindows(viewer.parent));
       viewer.windowAdapter = adapter;
       this.qtWindows.add(adapter);

@@ -68,7 +68,7 @@ On Linux, the six entries represented by the installed decoder inventory are:
 
 | Order | Implementation | Viewer and decoding | Availability |
 | --- | --- | --- | --- |
-| 1 | Qt WebEngine / Chromium | Qt viewer; software-preferred H.264 decoding, with GPU presentation. GPU presentation does not mean hardware video decoding. | Requires an installed, working Qt WebEngine viewer. |
+| 1 | Qt WebEngine / Chromium | Qt viewer; software-preferred H.264 decoding, with GPU presentation by default. Linux viewers use software presentation on NVIDIA 580.196.07 to avoid an OpenGL crash when mapping a window. | Requires an installed, working Qt WebEngine viewer. |
 | 2 | Vulkan (`vulkanh264dec`) | WebKitGTK / GStreamer; hardware video decoding through Vulkan. | Disabled when GStreamer gives it rank 0, indicating it is not enabled for automatic use. Installation alone is insufficient. |
 | 3 | FFmpeg (`avdec_h264`) | WebKitGTK / GStreamer; software decoding through FFmpeg's libavcodec. | Requires the GStreamer libav decoder plugin, not merely the `ffmpeg` command. |
 | 4 | OpenH264 (`openh264dec`) | WebKitGTK / GStreamer; software decoding through OpenH264. | Requires the installed OpenH264 decoder and support for the requested H.264 profile. |

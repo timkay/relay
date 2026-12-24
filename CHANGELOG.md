@@ -1,3 +1,9 @@
+# Relay 0.1.618
+
+Linux Qt viewers use software rendering on NVIDIA driver 580.196.07 to
+avoid an OpenGL crash when opening or returning to a remote desktop.
+This may increase CPU use. Other driver versions retain their usual renderer.
+
 # Relay 0.1.617 and Relay Remote 0.1.95
 
 First independent source checkpoint. The client and the Android host have

@@ -9,7 +9,7 @@ export class QtAvailability extends QtWebViewAdapter {
     this.app = app;
     this.option = {id: 'H.264:qt', encoding: 'H.264', viewer: 'qt',
       implementation: 'ffmpeg', hardwareAcceleration: 'prefer-software',
-      description: 'Qt WebEngine / Chromium; software-preferred H.264 decoding and GPU presentation',
+      description: 'Qt WebEngine / Chromium; software-preferred H.264 decoding and Qt presentation',
       available: false, unavailableReason: 'Checking installed Qt 6 launcher and WebEngine modules…'};
     this.program = this.findProgram(app);
     if (!this.program) { this.finish('Qt 6 QML launcher is not installed'); return; }

@@ -1,3 +1,4 @@
+import { viewerRendering } from './qt-rendering.js';
 import { BoundedLog } from '../../../js/nicotine/bounded-log.js';
 import { encodeText } from '../../../js/nicotine/encode-text.js';
 import { nativeArguments, restartArguments } from '../../../js/nicotine/process.js';
@@ -115,6 +116,12 @@ export function runQtViewerOwner(configuration) {
   if (c.prctl.variadic(1)(36, 1n, 0n, 0n, 0n) < 0) throw Error('Cannot supervise Qt descendants');
   const loop = g.ptr.g_main_loop_new(null, 0), pid = new Int32Array(1);
   let environment = g.ptr.g_environ_setenv(g.ptr.g_get_environ(), 'QT_QPA_PLATFORM', 'xcb', 1);
+  let driver = '';
+  try { driver = new PosixWindowProcess('libc.so.6', 19).readText('/sys/module/nvidia/version').trim(); }
+  catch (_) { /* No readable NVIDIA kernel module. Keep Qt defaults. */ }
+  const rendering = viewerRendering(driver, c.str.getenv('QTWEBENGINE_CHROMIUM_FLAGS') || '');
+  for (const [name, value] of Object.entries(rendering))
+    environment = g.ptr.g_environ_setenv(environment, name, value, 1);
   // Identify the scene graph backend and its owner when several Qt windows
   // write to the same diagnostic log. Preserve explicit Qt logging settings.
   environment = g.ptr.g_environ_setenv(environment, 'QSG_INFO', '1', 0);
@@ -154,7 +161,7 @@ export function runQtViewerOwner(configuration) {
       });
       logWatch = g.g_unix_fd_add(stderr[0], 1 | 8 | 16, onLog, null);
     }
-    log('spawn', {viewer: pid[0]});
+    log('spawn', {viewer: pid[0], nvidia: driver, backend: rendering.QT_QUICK_BACKEND || 'default'});
     const ownerGone = Native.callback.i32(0, 0, null, () => { g.void.g_main_loop_quit(loop); return 0; });
     const childGone = Native.callback.void(0, 0, null, (_pid, status) => {
       reason = 'viewer-exited'; reportViewerExit(status);
