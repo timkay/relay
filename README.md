@@ -21,3 +21,8 @@ For side-by-side work, place a tile away from the group and choose **View** to o
 Built with [Nicotine](https://github.com/timkay/nicotine).
 
 [Desktop downloads](https://nicotine.thingcontrol.com/apps/relay/)
+
+## License
+
+Copyright (c) 2026 Tim Kay. Licensed under the [MIT License](LICENSE).
+Third-party components retain their own copyright notices and licenses.

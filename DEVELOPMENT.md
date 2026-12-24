@@ -1,8 +1,7 @@
 # Development
 
-Use Python 3.12+, Git and Node 22+. You need read access to the private
-[framework repository](https://github.com/timkay/nicotine). The first
-command fetches the commit in `nicotine.lock` using Git over SSH.
+Use Python 3.12+, Git and Node 22+. The first command fetches the commit in
+`nicotine.lock` from the [public Nicotine repository](https://github.com/timkay/nicotine) over HTTPS.
 Set `NICOTINE_REPOSITORY` to a local Git checkout to work offline.
 
 ```sh

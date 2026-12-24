@@ -14,7 +14,7 @@ if not (sdk / '.git').is_dir():
     sdk.mkdir(parents=True, exist_ok=True)
     subprocess.run(['git', 'init', '-q'], cwd=sdk, check=True)
 if subprocess.call(['git', 'cat-file', '-e', revision + '^{commit}'], cwd=sdk, stderr=subprocess.DEVNULL):
-    remote = os.environ.get('NICOTINE_REPOSITORY', 'git@github.com:timkay/nicotine.git')
+    remote = os.environ.get('NICOTINE_REPOSITORY', 'https://github.com/timkay/nicotine.git')
     subprocess.run(['git', 'fetch', '--depth=1', remote, revision], cwd=sdk, check=True)
 subprocess.run(['git', 'checkout', '-q', revision, '--', 'tools/product_build.py'], cwd=sdk, check=True)
 sys.exit(subprocess.call([sys.executable, sdk / 'tools/product_build.py', *sys.argv[1:]], cwd=root))
