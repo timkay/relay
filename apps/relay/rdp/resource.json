@@ -1,0 +1,21 @@
+{
+  "version": "0.1.1",
+  "description": "Relay's app-owned FreeRDP 3 worker and private canvas bridge.",
+  "native_dependencies": {
+    "linux": [
+      "libfreerdp3.so.3",
+      "libfreerdp-client3.so.3",
+      "libwinpr3.so.3",
+      "libcrypto.so.3"
+    ],
+    "macos": [
+      "libfreerdp3.dylib",
+      "libfreerdp-client3.dylib",
+      "libwinpr3.dylib",
+      "OpenSSL (linked by FreeRDP)"
+    ]
+  },
+  "assets": [
+    "README.md"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "version": "0.1.95",
+  "title": "Relay Remote",
+  "description": "Share an Android phone or an independent desktop with Nicotine Relay.",
+  "identifier": "com.thingcontrol.relayremote",
+  "executable": "RelayRemote",
+  "platforms": [
+    "android"
+  ],
+  "publish": true,
+  "assets": [
+    "README.md",
+    "icon.svg",
+    "index.html",
+    "view.js",
+    "protocol/*.js",
+    "helper/*.js"
+  ],
+  "components": [
+    "adb/resource.json"
+  ],
+  "android": {
+    "activity": "org.nicotine.android.HostActivity",
+    "package": "com.thingcontrol.relayremote",
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"
+    ],
+    "website_package": "com.thingcontrol.relayremote",
+    "website_certificate_sha256": "18e36907786f9bcae07c9f3313a98cf28a22bad0f8fd5f94ed2207a4453c4e77",
+    "version_code": 10096
+  },
+  "source": "app.js",
+  "play_testing": {
+    "available": true,
+    "package": "com.thingcontrol.relayremote",
+    "public_link": "https://play.google.com/apps/testing/com.thingcontrol.relayremote",
+    "version": "0.1.94",
+    "version_code": 10095,
+    "verified_at": "2026-12-15T03:51:46.023718+00:00"
+  },
+  "website_slug": "relay-remote"
+}

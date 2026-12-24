@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="@PACKAGE@"
+ android:versionCode="@VERSION_CODE@" android:versionName="@VERSION@">
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+ <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+  <intent><action android:name="android.settings.WIRELESS_DEBUGGING_SETTINGS"/></intent>
+  <intent><action android:name="android.settings.APPLICATION_DEVELOPMENT_SETTINGS"/></intent>
+ </queries>
+ <application android:icon="@drawable/app_icon" android:label="Relay Remote" android:allowBackup="false" android:debuggable="true"
+  android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="false">
+  <activity android:name="org.nicotine.android.HostActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+  <activity android:name="com.thingcontrol.relayhost.MainActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay"/>
+  <activity android:name="com.thingcontrol.relayhost.ShareScreenshotActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay" android:label="Relay Remote">
+   <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
+  </activity>
+  <activity android:name="com.thingcontrol.relayhost.ScreenshotFolderActivity" android:exported="false" android:taskAffinity="@PACKAGE@.pairing" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+  <service android:name="com.thingcontrol.relayhost.HostService" android:exported="false" android:foregroundServiceType="connectedDevice" android:stopWithTask="false"/>
+  <receiver android:name="com.thingcontrol.relayhost.PairingReceiver" android:exported="false"/>
+ </application>
+</manifest>

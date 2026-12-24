@@ -1,0 +1,5 @@
+{
+  "title": "Relay host ADB pairing crypto",
+  "version": "0.1.1",
+  "assets": ["pair.js", "spake2.js"]
+}

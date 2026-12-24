@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <activity android:name="org.nicotine.android.HostActivity"
+      android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|keyboard" />
+  </application>
+</manifest>

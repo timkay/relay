@@ -1,0 +1,11 @@
+{
+  "app": "relay",
+  "tests": [
+    "tests/test_relay_audio_handshake.cjs",
+    "tests/test_relay_audio_queue.cjs",
+    "tests/test_relay_audio_timing.cjs",
+    "tests/test_relay_auth_feedback.cjs",
+    "tests/test_relay_video_pause_capability.cjs",
+    "tests/test_relay_host_sharing.mjs"
+  ]
+}

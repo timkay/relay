@@ -1,0 +1,20 @@
+// The Android extension must never reach an ordinary Apple or older host.
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const context = vm.createContext({window:{RelayApple:{}, RelayRFB:class {}}, Uint8Array});
+vm.runInContext(fs.readFileSync('apps/relay/remote/apple/session.js', 'utf8'), context);
+const session = Object.create(context.window.RelayAppleRFB.prototype);
+const messages = [];
+Object.assign(session, {connected:true, state:'messages', sendControl:bytes => messages.push([...bytes])});
+session.setVideoTransmission(false);
+assert.deepEqual(messages, [], 'Unadvertised extension cannot be sent to a Mac or older Android host');
+session.remoteVideoPause = true;
+session.setVideoTransmission(false);
+session.setVideoTransmission(false);
+session.setVideoTransmission(true);
+assert.deepEqual(messages, [[0x22, 1, 0, 0], [0x22, 1, 1, 0]]);
+session.state = 'closed';
+session.setVideoTransmission(false);
+assert.equal(messages.length, 2);
+console.log('Android video pause capability gating and transition deduplication passed');

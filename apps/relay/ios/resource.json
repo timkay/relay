@@ -1,0 +1,32 @@
+{
+  "title": "Relay iOS discovery",
+  "version": "0.1.0",
+  "platforms": [
+    "ios"
+  ],
+  "assets": [
+    "discovery.m",
+    "README.md"
+  ],
+  "ios": {
+    "native_frameworks": [
+      {
+        "name": "RelayDiscovery",
+        "sources": [
+          "discovery.m"
+        ],
+        "frameworks": [
+          "Foundation"
+        ]
+      }
+    ]
+  },
+  "plist": {
+    "NSLocalNetworkUsageDescription": "Relay discovers and connects to computers on your local network for remote desktop and screen sharing.",
+    "NSBonjourServices": [
+      "_rfb._tcp",
+      "_rdp._tcp"
+    ]
+  },
+  "identifier": "com.thingcontrol.relay.discovery.ios"
+}

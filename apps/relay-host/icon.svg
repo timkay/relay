@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Relay Remote infinity mirror with phone</title>
+  <defs>
+    <linearGradient id="relay-case" x2="1" y2="1">
+      <stop stop-color="#59308c"/>
+      <stop offset="1" stop-color="#102e48"/>
+    </linearGradient>
+    <linearGradient id="relay-light" x2="1" y2="1">
+      <stop stop-color="#ffdb74"/>
+      <stop offset=".35" stop-color="#ff79bc"/>
+      <stop offset=".7" stop-color="#9c7bff"/>
+      <stop offset="1" stop-color="#4aefdf"/>
+    </linearGradient>
+    <radialGradient id="relay-depth" cx=".81" cy=".32" r=".8">
+      <stop stop-color="#0c1533"/>
+      <stop offset="1" stop-color="#3d2666"/>
+    </radialGradient>
+    <radialGradient id="relay-ember-glow">
+      <stop offset="0" stop-color="#ff9a24" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#ff6a00" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#ff6a00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="48" fill="url(#relay-case)"/>
+  <rect x="28" y="39" width="200" height="178" fill="url(#relay-depth)"/>
+  <!-- Mirror edges repeat toward an upper-right vanishing point at 190,96. -->
+  <path d="M28 39 190 96 228 39M28 217 190 96 228 217" fill="none" stroke="#5dc6ea" stroke-opacity=".18" stroke-width="2"/>
+  <g fill="none" stroke="url(#relay-light)">
+    <rect x="28" y="39" width="200" height="178" stroke-width="15" opacity=".1"/>
+    <rect x="28" y="39" width="200" height="178" stroke-width="6"/>
+    <rect stroke="#ff80bd" x="76" y="56" width="141" height="125" stroke-width="5" opacity=".86"/>
+    <rect stroke="#b991ff" x="109" y="68" width="100" height="89" stroke-width="4" opacity=".72"/>
+    <rect stroke="#69bfff" x="133" y="76" width="70" height="62" stroke-width="3" opacity=".6"/>
+    <rect stroke="#55eacb" x="150" y="82" width="49" height="44" stroke-width="2.5" opacity=".49"/>
+    <rect x="162" y="86" width="34" height="30" stroke-width="2" opacity=".39"/>
+    <rect x="171" y="89" width="24" height="21" stroke-width="1.6" opacity=".3"/>
+    <rect x="177" y="91" width="16" height="14" stroke-width="1.2" opacity=".22"/>
+    <rect x="181" y="93" width="11" height="10" stroke-width="1" opacity=".15"/>
+  </g>
+  <!-- Phone silhouette distinguishes the remote host from the desktop viewer. -->
+  <rect x="39" y="126" width="62" height="108" rx="11" fill="#102e48" stroke="#69efe0" stroke-width="6"/>
+  <rect x="47" y="141" width="46" height="75" rx="2" fill="#242048" stroke="#b991ff" stroke-width="2"/>
+  <path d="M61 134h18M64 225h12" stroke="#f4d78c" stroke-width="3" stroke-linecap="round"/>
+  <!-- Standard Nicotine maker's mark, including its eight-unit left offset. -->
+  <g transform="translate(-8 0)">
+    <path d="M216 203c-14-9 12-13 0-25m9 21c-7-6 8-10 3-17" fill="none" stroke="#dce5eb" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+    <ellipse cx="222" cy="218.5" rx="17" ry="20" fill="url(#relay-ember-glow)"/>
+    <rect x="183" y="212" width="39" height="13" rx="4" fill="#f6f0df"/>
+    <path d="M214 212h8v13h-8z" fill="#ff710b"/>
+    <path d="M222 215v7" stroke="#ffd08a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M188 215h20" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

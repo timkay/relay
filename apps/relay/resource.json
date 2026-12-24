@@ -1,0 +1,98 @@
+{
+  "version": "0.1.617",
+  "title": "Relay",
+  "logging": {
+    "categories": [
+      {
+        "id": "connections",
+        "label": "Connections"
+      },
+      {
+        "id": "media",
+        "label": "Media"
+      },
+      {
+        "id": "windows",
+        "label": "Windows"
+      },
+      {
+        "id": "input",
+        "label": "Input"
+      }
+    ]
+  },
+  "description": "Remote desktop client for RDP, VNC, and Apple High Performance screen sharing, with seamless switching and a clean, unified interface.",
+  "identifier": "com.thingcontrol.relay",
+  "update_worker_arguments": [
+    "rdp-worker",
+    "qt-viewer-owner"
+  ],
+  "executable": "NicotineRelay",
+  "platforms": [
+    "linux",
+    "macos",
+    "windows",
+    "android",
+    "ios"
+  ],
+  "macos_minimum": "14.0",
+  "assets": [
+    "index.html",
+    "view.js",
+    "replay.js",
+    "README.md",
+    "icon.svg"
+  ],
+  "dependencies": [
+    "remote",
+    "rdp"
+  ],
+  "plist": {
+    "NSLocalNetworkUsageDescription": "Relay connects to computers on your local network for remote desktop and screen sharing.",
+    "NSBonjourServices": [
+      "_rfb._tcp",
+      "_rdp._tcp",
+      "_workstation._tcp",
+      "_device-info._tcp",
+      "_smb._tcp",
+      "_ssh._tcp",
+      "_sftp-ssh._tcp",
+      "_adisk._tcp"
+    ],
+    "NSAppTransportSecurity": {
+      "NSAllowsLocalNetworking": true
+    }
+  },
+  "privacy_policy": "https://nicotine.thingcontrol.com/privacy",
+  "android": {
+    "activity": "org.nicotine.android.HostActivity",
+    "package": "com.thingcontrol.relay",
+    "loopback_http": true,
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.ACCESS_WIFI_STATE",
+      "android.permission.CHANGE_WIFI_MULTICAST_STATE"
+    ],
+    "website_package": "com.thingcontrol.relay",
+    "website_certificate_sha256": "18e36907786f9bcae07c9f3313a98cf28a22bad0f8fd5f94ed2207a4453c4e77",
+    "version_code": 10614
+  },
+  "play_testing": {
+    "available": true,
+    "package": "com.thingcontrol.relay",
+    "public_link": "https://play.google.com/apps/testing/com.thingcontrol.relay",
+    "version": "0.1.606",
+    "verified_at": "2026-12-09T05:36:21.260936+00:00"
+  },
+  "ios": {
+    "target": "NicotineRelay",
+    "display_name": "Relay",
+    "device_families": [
+      1,
+      2
+    ],
+    "minimum_version": "16.0",
+    "identifier": "com.thingcontrol.relay"
+  }
+}

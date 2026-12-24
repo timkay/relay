@@ -1,0 +1,85 @@
+<!doctype html>
+<head>
+<meta charset="utf-8">
+<title>Relay remote desktop</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:clip;background:transparent;color-scheme:normal;cursor:default}
+body{position:fixed;inset:0}
+#desktop{position:absolute;outline:none;cursor:default}
+.pointer-in-pixels,.pointer-in-pixels #desktop{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7'%3E%3Ccircle cx='3.5' cy='3.5' r='2' fill='%23222' stroke='white' stroke-width='1'/%3E%3C/svg%3E") 3 3,default}
+.edge-strip{position:absolute;z-index:2;cursor:pointer}
+body.passing-edges > .edge-strip{pointer-events:none;opacity:.22}
+#edge-pass{position:fixed;z-index:12;top:24px;left:50%;transform:translateX(-50%);pointer-events:none;background:#17191eed;color:white;border-radius:16px;padding:6px 14px;font:14px/20px system-ui}
+.edge-strip.sleeping::before{background:#ff9500}
+.edge-strip::before{content:"";position:absolute;background:#ff3b30;opacity:.9;pointer-events:none}
+.edge-strip.left::before{left:0;top:0;bottom:0;width:6px}
+.edge-strip.right::before{right:0;top:0;bottom:0;width:6px}
+.edge-strip.top::before{top:0;left:0;right:0;height:6px}
+.edge-strip.bottom::before{bottom:0;left:0;right:0;height:6px}
+#crop-menu-button{display:none!important;position:fixed;left:12px;top:12px;z-index:5}
+#crop-menu{position:fixed;left:12px;top:42px;z-index:5;background:Canvas;color:CanvasText;padding:6px;border:1px solid GrayText;border-radius:6px}
+#crop-menu button{display:block;padding:8px;width:100%;text-align:left}
+#encoding-overlay{position:fixed;right:12px;top:12px;z-index:10;pointer-events:none;max-width:min(340px,80vw);padding:5px 8px;border-radius:5px;background:#111c;color:#fff;font:12px/1.4 system-ui;white-space:normal}
+#window-toolbar{position:fixed;left:0;top:0;right:0;height:40px;z-index:6;box-sizing:border-box;padding-top:4px;padding-bottom:4px}
+#window-toolbar[hidden]{display:none}
+#window-toolbar .nicotine-app-header{min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+#window-toolbar .nicotine-app-header > div:first-child{font-size:15px!important}
+#window-toolbar .nicotine-app-header img{width:24px;height:24px}
+#window-toolbar .nicotine-app-versions{display:none}
+#window-toolbar button{font:14px system-ui;background:transparent;color:inherit;border:0;box-shadow:none;cursor:default;height:29px}
+#display-mode{margin-inline-end:8px;display:flex;flex-shrink:0;border:.8px solid var(--theme-border);border-radius:3.2px;overflow:hidden}
+#window-toolbar #display-mode button{display:grid;place-items:center;width:24px;height:19.2px;padding:1.6px;color:var(--theme-muted);border-radius:0;margin:0}
+#window-toolbar #display-mode button[aria-pressed="true"]{color:var(--theme-text);background:color-mix(in srgb,var(--theme-accent) 25%,var(--theme-surface))!important}
+#display-mode button:disabled{opacity:.4}
+#display-mode svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#window-native-size-wrap{display:flex;align-items:center;margin-inline:8px}
+#window-native-size-wrap[hidden]{display:none}
+#window-native-size:hover:not(:disabled){opacity:.75}
+#crop-native-size{position:fixed;top:8px;right:8px;z-index:6;font:14px system-ui;padding:6px 8px;color:CanvasText;background:Canvas;border:0;cursor:default}
+#crop-native-size[hidden]{display:none}
+#crop-native-size:disabled{opacity:.4}
+.windowed{background:#000}
+body:not(.custom-windowed) :is(.nicotine-resize-edge,[data-nicotine-window-border]){display:none}
+#wake-panel:not([hidden]){position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--theme-background,Canvas);color:var(--theme-text,CanvasText);font:16px system-ui}
+#wake-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.45;z-index:-1;pointer-events:none}
+#wake-spinner{width:24px;height:24px;box-sizing:border-box;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:wake-spin .9s linear infinite}
+#wake-panel[data-failed] #wake-spinner{visibility:hidden;animation:none}
+@keyframes wake-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#wake-spinner{animation:none}}
+#wake-panel p{margin:0;max-width:36em;text-align:center}
+#wake-cancel{appearance:none;font:inherit;color:ButtonText;background:ButtonFace;border:1px solid var(--theme-border,GrayText);border-radius:5px;padding:5px 14px}
+#wake-return{position:absolute}
+#wake-return:is(.left,.right){top:0;bottom:0;width:12px}
+#wake-return:is(.top,.bottom){left:0;right:0;height:12px}
+#wake-return.left{left:0}#wake-return.right{right:0}#wake-return.top{top:0}#wake-return.bottom{bottom:0}
+</style>
+</head>
+<body>
+<header id="window-toolbar" hidden>
+<!-- nicotine:app-header -->
+<button id="crop-menu-button" data-native-menu-button aria-label="Application menu" hidden>☰</button>
+<span id="window-native-size-wrap" hidden><button id="window-native-size" title="Resize window to show the desktop at 1:1" aria-label="Resize window to native resolution" hidden>1:1</button></span>
+<div id="display-mode" role="group" aria-label="Remote resolution">
+  <button id="display-local" title="Local: request remote to match window resolution" aria-label="Local: resize remote desktop" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9 4 4m0 5V4h5m6 11 5 5m-5 0h5v-5"/></svg>
+  </button>
+  <button id="display-fit" title="Fit: scale remote desktop to window" aria-label="Fit: scale remote desktop" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 6 6m-5 0h5V5m10 15-6-6m0 5v-5h5"/></svg>
+  </button>
+</div>
+</header>
+<div id="crop-menu" data-native-menu role="menu" hidden>
+<button id="crop-select" role="menuitem">Crop…</button>
+<button id="crop-top" role="menuitemcheckbox" aria-checked="false" hidden>Always on top</button>
+<button id="crop-startup" role="menuitemcheckbox" aria-checked="false">Start at login</button>
+<button id="crop-return" role="menuitem">Return to local desktop</button>
+<button id="crop-about" role="menuitem">About…</button>
+<button id="crop-quit" role="menuitem">Quit Relay</button>
+</div>
+<section id="wake-panel" hidden><div id="wake-return" hidden></div><img id="wake-preview" alt="" hidden><span id="wake-spinner" aria-hidden="true"></span><p id="wake-status" role="status"></p><button id="wake-cancel" type="button">Close</button></section>
+<div id="encoding-overlay" hidden></div>
+<button id="crop-native-size" title="Show crop at native resolution" aria-label="Show crop at native resolution" hidden>1:1</button>
+<canvas id="desktop" tabindex="0" aria-label="Remote desktop"></canvas>
+<div id="edge-pass" role="status" hidden></div>
+<script>/* relay:viewer */</script>
+</body>

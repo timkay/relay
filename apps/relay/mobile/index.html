@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; font:16px system-ui; color:var(--theme-text,#eee); background:var(--theme-background,#171b24); }
+button,input,select { font:inherit; color:inherit; border:1px solid #798398; border-radius:6px; background:var(--theme-surface,#292f3d); padding:10px; }
+button { cursor:pointer; min-height:44px; }
+button:disabled { color:#959ba6; opacity:.65; cursor:default; }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid #a8b9e2; outline-offset:2px; }
+#hosts-page { height:100%; display:flex; flex-direction:column; padding:14px; }
+header { display:flex; align-items:center; gap:10px; padding-right:52px; }
+h1 { font-size:24px; margin:4px 0; }
+#logo { width:36px; height:36px; display:flex; }
+#logo svg { width:100%; height:100%; }
+#list-tools { display:flex; gap:8px; margin:14px 0 8px; }
+#list-status { min-height:1.4em; margin:4px 0 10px; font-size:14px; opacity:.8; }
+#hosts { overflow:auto; flex:1; display:flex; flex-direction:column; gap:8px; }
+.host { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:5px 12px; text-align:left; flex-shrink:0; width:100%; padding:12px; border:1px solid #798398; border-radius:6px; background:var(--theme-surface,#292f3d); cursor:pointer; }
+.host:focus-visible { outline:2px solid #a8b9e2; outline-offset:2px; }
+.host-options { grid-column:3; grid-row:1; min-height:32px; min-width:36px; padding:0 4px; border:0; background:transparent; font-size:24px; line-height:1; }
+.host .name { font-weight:600; overflow-wrap:anywhere; }
+.host .address { grid-column:1/-1; font-size:13px; opacity:.75; overflow-wrap:anywhere; }
+.host .state { color:#a9bbef; text-align:right; }
+.host .detail { grid-column:1/-1; font-size:13px; color:#f19b9b; overflow-wrap:anywhere; }
+#remote-page { position:absolute; inset:0; background:#111; overflow:hidden; }
+#remote-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; touch-action:none; }
+.remote-surface { position:relative; flex:none; transform-origin:center; }
+.remote-canvas { position:absolute; left:0; top:0; display:block; touch-action:none; outline:none; }
+#remote-status { position:absolute; left:8px; bottom:8px; max-width:calc(100% - 16px); padding:5px 8px; border-radius:4px; background:#151922dd; color:white; font-size:13px; pointer-events:none; }
+#menu-button { position:fixed; top:10px; right:10px; z-index:10; width:44px; padding:5px; background:#252b38ee; color:white; font-size:24px; }
+#keyboard-button { position:fixed; top:10px; right:62px; z-index:10; width:44px; height:44px; padding:8px; background:#252b38ee; color:white; }
+#keyboard-button svg { width:100%; height:100%; }
+#menu { position:fixed; top:60px; right:10px; z-index:11; display:flex; flex-direction:column; gap:5px; padding:8px; min-width:180px; border:1px solid #798398; border-radius:7px; background:var(--theme-surface,#292f3d); box-shadow:0 5px 22px #0008; }
+#menu button { text-align:left; }
+dialog { width:min(440px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; padding:18px; border:1px solid #798398; border-radius:10px; color:inherit; background:var(--theme-background,#171b24); }
+dialog::backdrop { background:#0009; }
+dialog h2 { font-size:20px; margin:0 0 12px; overflow-wrap:anywhere; }
+label { display:block; font-size:14px; margin:10px 0 4px; }
+dialog input,dialog select { width:100%; min-width:0; }
+.address-row { display:grid; grid-template-columns:minmax(0,1fr) 85px; gap:8px; }
+.password { position:relative; }
+.password input { padding-right:48px; }
+.password input::placeholder { color:inherit; opacity:1; }
+.password button { position:absolute; right:1px; top:1px; bottom:1px; min-height:0; width:44px; padding:6px; border:0; background:transparent; }
+#show-password { background:transparent!important; border:0; box-shadow:none; }
+.password svg { width:28px; height:28px; vertical-align:middle; }
+.check { display:flex; align-items:center; gap:8px; }
+.check input { width:20px; height:20px; margin:0; }
+.display-choices { display:flex; align-items:center; gap:18px; margin-top:10px; }
+.display-choices label { display:flex; align-items:center; gap:6px; margin:0; }
+.display-choices input { width:20px; height:20px; margin:0; }
+#connection-feedback { height:3.1em; overflow:auto; margin:10px 0 4px; font-size:14px; color:#f19b9b; }
+#accept-key { color:#ff8585; text-decoration:underline; border:0; padding:0; min-height:28px; background:transparent; }
+.actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+#keyboard-input { position:fixed; left:0; bottom:0; width:1px; height:1px; padding:0; opacity:.01; border:0; }
+</style></head><body>
+<section id="hosts-page">
+<header><span id="logo" aria-hidden="true"><!-- relay:logo --></span><h1>Relay</h1></header>
+<div id="list-tools"><button id="discover">Discover</button><button id="add-host">Add host</button></div>
+<p id="list-status" role="status">Looking for hosts on this network…</p>
+<div id="hosts" aria-label="Discovered and saved hosts"></div>
+</section>
+<section id="remote-page" hidden aria-label="Remote desktop"><div id="remote-stage"></div><div id="remote-status" role="status"></div></section>
+<button id="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+<button id="keyboard-button" type="button" aria-label="Show keyboard" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M7 16h10"/></svg></button>
+<nav id="menu" hidden aria-label="Relay menu">
+<button id="show-hosts">Hosts</button><button id="show-keyboard">Keyboard</button><button id="connection-options">Connection</button><button id="disconnect">Disconnect</button><button id="fit-desktop">Fit desktop</button><button id="connect-self">Connect to self</button><button data-nicotine-about>About</button><button id="quit">Quit</button>
+</nav>
+<textarea id="keyboard-input" aria-label="Type on remote computer" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></textarea>
+<dialog id="connection-dialog"><form id="connection-form">
+<h2 id="connection-title">Connect</h2>
+<label for="hostname">Host</label><div class="address-row"><input id="hostname" autocomplete="off" autocapitalize="off" spellcheck="false" required><input id="port" type="number" min="1" max="65535" value="5900" aria-label="Port" title="Port" required></div>
+<label for="protocol">Connection</label><div class="address-row" style="grid-template-columns:1fr 1fr"><select id="protocol"><option value="vnc">VNC</option><option value="apple">Apple / Relay Remote</option><option value="rdp" disabled>RDP — unavailable on mobile</option></select><select id="encoding" aria-label="Encoding" title="Encoding"><option value="Auto">Auto</option></select></div>
+<label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="off" spellcheck="false">
+<label for="password">Password</label><div class="password"><input id="password" type="password" autocomplete="current-password"><button id="show-password" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="display-choices" role="radiogroup" aria-label="Display size"><label><input id="display-local" name="display-size" type="radio" value="local" checked>Local</label><label><input id="display-native" name="display-size" type="radio" value="native">Native 1×</label><label><input id="display-native2" name="display-size" type="radio" value="native2">Native 2×</label><label><input id="display-fit" name="display-size" type="radio" value="fit">Fit</label></div>
+<label class="check"><input id="remember" type="checkbox" checked>Remember login</label>
+<div id="connection-feedback" role="status"></div><button id="accept-key" type="button" hidden>Accept new key</button>
+<div class="actions"><button id="cancel" type="button" autofocus>Cancel</button><button id="connect" type="submit">Connect</button></div>
+</form></dialog>
+<script>/* relay:protocols */</script><script>/* relay:mobile */</script>
+</body></html>

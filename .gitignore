@@ -1,0 +1,6 @@
+/build/
+/.cache/
+/.credentials/
+__pycache__/
+.DS_Store
+/js

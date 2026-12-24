@@ -1,0 +1,49 @@
+{
+  "heading": "Workspace keys",
+  "description": "When workspace mode (see Preferences…) is on, Relay handles workspace-switching shortcuts locally instead of sending them to the remote computer. Bindings follow the local desktop configuration.",
+  "columns": [
+    "Action",
+    "Ubuntu",
+    "Omarchy",
+    "Mac"
+  ],
+  "rows": [
+    [
+      "Workspace N",
+      "Only if configured",
+      "Super+1–9\nSuper+0 selects 10",
+      "Control+1–9"
+    ],
+    [
+      "Previous workspace",
+      "Super+Page Up\nSuper+Alt+←\nCtrl+Alt+←",
+      "Configured binding",
+      "Control+←"
+    ],
+    [
+      "Next workspace",
+      "Super+Page Down\nSuper+Alt+→\nCtrl+Alt+→",
+      "Configured binding",
+      "Control+→"
+    ],
+    [
+      "First workspace",
+      "Super+Home",
+      "Super+1",
+      "Control+1"
+    ],
+    [
+      "Last workspace",
+      "Super+End",
+      "Configured binding",
+      "No default"
+    ],
+    [
+      "Return to local workspace 1",
+      "Ctrl+Shift+Escape",
+      "Ctrl+Shift+Escape",
+      "Ctrl+Shift+Escape"
+    ]
+  ],
+  "note": "Move-window shortcuts remain remote. Enable numbered desktop shortcuts in macOS Keyboard Shortcuts to use Control+number."
+}

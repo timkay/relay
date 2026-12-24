@@ -1,0 +1,5 @@
+{
+  "version": "0.1.0",
+  "description": "Experimental asynchronous JavaScript RDP client and Relay viewer bridge.",
+  "assets": ["README.md", "bitmap-codec.js", "progressive-codec.js"]
+}

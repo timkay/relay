@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:">
+<title>Relay</title>
+<style>
+label[hidden],.connection-row[hidden]{display:none!important}
+dialog select{width:100%;min-width:0;font:inherit;padding:6px 8px;color:inherit;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:5px}
+dialog input:disabled{opacity:.45}
+:root{font:14px system-ui,sans-serif;background:var(--theme-background);color:var(--theme-text)}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button,a{cursor:pointer}
+.shell{padding:8px;min-width:620px}h1{font-size:24px;margin:0}header p{color:var(--theme-muted);margin:6px 0 0}
+h1{display:flex;align-items:center;gap:8px}.relay-logo,.relay-logo svg{display:block;width:34px;height:34px}
+button{background:var(--theme-surface);color:var(--theme-text);border:1px solid var(--theme-border);border-radius:6px;padding:8px 14px}button:disabled{opacity:.45;cursor:default}a,.link{color:var(--theme-accent);text-decoration:underline}a:focus-visible,button:focus-visible,.computer-card:focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
+.workspace-number{position:absolute;right:10px;top:8px;color:var(--theme-muted);font-size:22px;font-weight:700;pointer-events:none}.workspace-number.ready{color:#ff3b3c}
+.menu-wrap{position:relative}#menu{position:absolute;right:0;top:42px;width:190px;z-index:5;background:var(--theme-surface);padding:6px;border:1px solid var(--theme-border);border-radius:8px}#menu button{display:block;width:100%;text-align:left;border:0}
+header.nicotine-app-bar{position:relative}header #network-indicator{position:absolute;left:50%;transform:translateX(-50%)}
+#computer-layout-viewport{height:348px;overflow:auto}#computer-layout{position:relative;width:100%;height:100%;overflow:hidden;border:0;border-radius:0;background:var(--theme-background);background-image:linear-gradient(to right,var(--theme-border) 1px,transparent 1px),linear-gradient(to bottom,var(--theme-border) 1px,transparent 1px);background-size:192px 108px;background-position:center center}
+/* Centering and drag navigation use scroll offsets without visible scrollbars. */
+#computer-layout-viewport{scrollbar-width:none}
+#computer-layout-viewport::-webkit-scrollbar{display:none}
+.computer-card{position:absolute;transform:translate(-50%,-50%);width:192px;aspect-ratio:16/9;padding:6px 10px;background:var(--theme-surface);background-size:cover;background-position:center;border:1px solid var(--theme-border);border-radius:0;cursor:grab;touch-action:none;display:grid;grid-template-rows:18px 14px 14px 14px 18px;gap:2px;transition:left 180ms ease,top 180ms ease;user-select:none}
+.computer-card :is(.name,.host,.address,.resolution,.tile-footer){color:var(--tile-text,#f5f7fa)}
+.tile-preview{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.computer-card:not([data-id="local"]) .name{position:relative;padding-left:14px}
+.computer-card[data-port-active="true"] .name::before{content:"";position:absolute;left:1px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 0 1px #153b29aa}
+body.layout-dragging,body.layout-dragging *{user-select:none;-webkit-user-select:none}
+.computer-card:focus:not(:focus-visible),.computer-card.dragging:focus{outline:none}
+.computer-card.dragging{z-index:4;cursor:grabbing;transition:none;box-shadow:0 8px 24px #0008}.computer-card strong,.computer-card .host,.computer-card .address{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.computer-card .host,.computer-card .address,.computer-card .resolution{font-size:11px;color:var(--theme-muted)}.computer-card .tile-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;font-size:12px}.computer-card .tile-footer>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.computer-card .connection-status{flex-shrink:0;text-align:right}
+.tile-edges{position:absolute;inset:-1px;pointer-events:none}.tile-edges span{position:absolute;background:#ff3b30}.tile-edges .sleeping{background:#ff9500}.tile-edges .left,.tile-edges .right{top:0;bottom:0;width:3px}.tile-edges .top,.tile-edges .bottom{left:0;right:0;height:3px}.tile-edges .left{left:0}.tile-edges .right{right:0}.tile-edges .top{top:0}.tile-edges .bottom{bottom:0}
+.drop-zone{position:absolute;transform:translate(-50%,-50%);width:192px;aspect-ratio:16/9;border:2px dashed var(--theme-accent);background:var(--theme-surface);border-radius:0;pointer-events:none}.drop-zone.blocked{border-color:#d78787;background:#d7878718}
+#remote-status,#error{height:36px;margin:8px 0 0;overflow:auto;font-size:12px;color:var(--theme-muted)}#error{color:#ffb4aa;height:20px}footer{font-size:12px;color:var(--theme-muted);margin-top:8px}
+dialog{width:430px;max-width:calc(100vw - 32px);background:var(--theme-surface);color:var(--theme-text);border:1px solid var(--theme-accent);border-radius:12px;padding:16px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 12px}
+dialog label{display:grid;grid-template-columns:115px minmax(0,1fr);align-items:center;gap:10px;margin:8px 0}
+.connection-row{display:grid;grid-template-columns:115px minmax(0,1fr);align-items:center;gap:10px;margin:8px 0}.connection-row label{display:block;margin:0}.connection-selects{display:grid;grid-template-columns:82px minmax(0,1fr);gap:6px}.connection-selects select{width:100%;min-width:0}
+.endpoint-inputs{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:6px}
+dialog input:not([type="checkbox"]){width:100%;min-width:0;padding:6px 8px;color:inherit;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:5px}
+.password-input{position:relative;display:block;min-width:0}.password-input input{padding-right:48px}.password-input button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:34px;padding:3px;display:grid;place-items:center;border:0;background:transparent;border-radius:3px;color:var(--theme-muted)}.password-input button:hover{color:var(--theme-text);background:var(--theme-surface)}html #password-visibility{border:0;background:transparent!important;box-shadow:none}#password-visibility svg{width:28px;height:28px}.eye-slash{display:none}#password-visibility[aria-pressed="true"] .eye-slash{display:block}
+#vnc-password::placeholder{color:inherit;opacity:1}
+.remember-password{display:flex!important}
+#remote-audio{justify-self:start}
+#relay-settings label{display:flex;gap:8px}#relay-settings input{width:auto}#qt-install-command{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#relay-settings fieldset{border:0;margin:0 0 12px;padding:0;min-width:0}
+#relay-settings legend{padding:0;font-weight:600;color:var(--theme-muted)}
+#relay-settings input[type="checkbox"]{flex-shrink:0}
+#relay-settings .dialog-note{margin-left:24px}
+.dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dialog-actions button{min-width:78px;padding:6px 12px}
+#remote-connect{margin-left:auto;min-width:calc(10ch + 26px)}
+
+.dialog-note{margin:8px 0;font-size:12px;line-height:1.4;color:var(--theme-muted)}
+.computer-card .connection-error,#remote-credentials-note.connection-error,#remote-accept-key{color:#ff6b6b}#remote-accept-key{text-decoration:underline}
+.connection-feedback{margin:8px 0;font-size:12px;line-height:1.4;height:4.2em;overflow:auto;overflow-wrap:anywhere;color:var(--theme-muted)}
+.connection-feedback p{font:inherit;margin:0}
+#remote-overlay{position:fixed;inset:0;overflow:hidden;background:transparent;z-index:10000}.remote-canvas{position:absolute;background:black;outline:none;touch-action:none}html.remote-active,body.remote-active{background:transparent!important;color-scheme:normal}body.remote-active>.shell{display:none}
+/* Color lives around the desktops, leaving their arrangement and pixels clear. */
+:root{background:var(--theme-background);color:var(--theme-text)}
+.shell{padding:0;background:var(--theme-background);height:100vh;display:flex;flex-direction:column;min-width:0}
+html,body{height:100%;overflow:hidden}
+#computer-layout-viewport{flex:1;min-height:0;height:auto;margin:0}
+header,#remote-status,#error{flex-shrink:0}
+#error:empty{display:none}
+#remote-status,#error{overflow:hidden;margin-left:14px;margin-right:14px}
+
+h1{font-size:21px;color:var(--theme-accent)}
+.relay-logo,.relay-logo svg{width:28px;height:28px;flex:none}
+header p{line-height:1.5;color:var(--theme-muted)}
+header #network-indicator{font-size:12px;color:var(--text);white-space:nowrap}
+header #network-indicator .network-dot{color:var(--theme-muted)}
+header #network-indicator[data-reachable="true"] .network-dot{color:#28a745}
+header .relay-version{margin:4px 0 0 36px;font-size:12px;font-weight:400}
+header .relay-instructions{grid-column:1 / -1;margin:4px 0 0;text-align:center;font-size:14px}
+button{background:var(--theme-surface);border-color:var(--theme-border);border-radius:9px;transition:background 120ms ease}
+button:hover:not(:disabled){background:var(--theme-surface)}
+
+#menu{top:48px;background:var(--theme-surface);border-color:var(--theme-border);box-shadow:0 12px 32px #0008}
+#computer-layout{border:0;border-radius:0;background-color:var(--theme-background);background-image:linear-gradient(to right,var(--line,var(--theme-border)) 1px,transparent 1px),linear-gradient(to bottom,var(--line,var(--theme-border)) 1px,transparent 1px)}
+.computer-card{background-color:var(--theme-surface);border-color:var(--theme-border)}
+.computer-card[data-id="local"]{background-color:#15534c;border-color:var(--theme-accent);cursor:pointer}
+.computer-card[data-id="local"] :is(.host,.address,.resolution){color:var(--tile-text,#fff)}
+#remote-status{color:var(--theme-muted)}
+#window-grip{position:fixed;bottom:3px;right:3px;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--theme-accent) 56%,var(--theme-accent) 62%,transparent 63%,transparent 74%,var(--theme-accent) 75%,var(--theme-accent) 81%,transparent 82%)}
+body.standard-titlebar #window-grip,body:has(.nicotine-resize-edge) #window-grip,body.remote-active #window-grip,body:has(dialog[open]) #window-grip{display:none}
+@media(prefers-reduced-motion:reduce){button,.computer-card{transition:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header data-nicotine-toolbar data-window-drag><!-- nicotine:app-header --><div><h1><span class="relay-logo" aria-hidden="true"><!-- relay:logo --></span>Relay</h1><p class="relay-version"><!-- relay:version --></p></div><!-- /nicotine:app-header --><div class="spacer"></div><span id="network-indicator" data-reachable="false" role="status" title="No network response observed yet; access is unconfirmed"><span class="network-dot" aria-hidden="true">○</span> Network</span><div class="menu-wrap" data-window-client><button data-native-menu-button id="menu-button" aria-label="Menu" aria-expanded="false">☰</button><div data-native-menu id="menu" role="menu" hidden><button id="top" role="menuitemcheckbox" aria-checked="false">Always on top</button><button id="startup" role="menuitemcheckbox" aria-checked="false">Start at login</button><button id="remote-new" type="button">Add computer…</button><button id="remote-discover" type="button">Scan now</button><button type="button" data-nicotine-about>About…</button><button id="quit">Quit Relay</button></div></div></header>
+<div id="computer-layout-viewport"><div id="computer-layout" aria-label="Screen placement"><span id="layout-loading" role="status" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--theme-muted)">Loading…</span></div></div>
+<div id="error" role="alert"></div>
+</div>
+<div id="window-grip" role="button" tabindex="0" aria-label="Resize window" title="Resize window"></div>
+<div id="remote-overlay" hidden></div>
+<dialog id="local-summary" class="nicotine-dialog" aria-labelledby="local-summary-title">
+<div class="nicotine-dialog-heading"><h2 id="local-summary-title">Local computer</h2><button type="button" data-nicotine-dialog-close aria-label="Close local summary">×</button></div>
+<p id="local-summary-mode"></p><ul id="local-summary-items"></ul>
+</dialog>
+<dialog id="relay-settings" class="nicotine-dialog" aria-labelledby="settings-title">
+<div class="nicotine-dialog-heading"><h2 id="settings-title">Settings</h2><button type="button" data-nicotine-dialog-close aria-label="Close Settings">×</button></div>
+<div class="nicotine-dialog-sections">
+<fieldset><legend>User preferences</legend>
+<label><input id="workspace-mode" type="checkbox" aria-describedby="workspace-note" checked> Use workspaces</label>
+<p id="workspace-note" class="dialog-note"></p>
+<label title="Keeps connected remote desktops awake by occasionally nudging the pointer."><input id="keep-remote-awake" type="checkbox"> Keep remote awake</label>
+<label title="Share plain text with the active remote desktop."><input id="share-clipboard" type="checkbox" checked> Share clipboard</label>
+<label><input id="show-clipboard" type="checkbox" checked> Show shared clipboard</label>
+<label><input id="show-sent-keys" type="checkbox" checked> Show sent keys, mouse buttons and remote mapping</label>
+<label><input id="show-encoding" type="checkbox"> Show current encoding and decoder</label>
+<label><input id="show-audio-buffer" type="checkbox"> Show audio buffer size</label>
+<label><input id="show-local-apps" type="checkbox" checked> Show local always-on-top apps over remote desktops</label>
+<label><input id="local-pointer-dot" type="checkbox" checked> Show local pointer as dot when remote pointer is visible</label>
+</fieldset>
+<fieldset><legend>Diagnose</legend>
+<label title="Use software rendering for GTK windows."><input id="disable-gtk-acceleration" type="checkbox"> Disable GTK acceleration</label>
+<label title="Enables WebKit’s NVIDIA acceleration. May cause Relay to freeze or crash."><input id="gtk-nvidia-bypass" type="checkbox"> Force GTK acceleration on NVIDIA</label>
+<p id="gtk-note" class="dialog-note"></p>
+<p id="qt-status" role="status"></p>
+<button id="qt-install-details" type="button" hidden>Install Qt…</button>
+</fieldset>
+</div>
+<div class="dialog-actions"><button id="settings-restart" type="button" title="Hold Shift to restart without changing settings." disabled>Restart</button></div>
+</dialog>
+<dialog id="qt-install" aria-labelledby="qt-install-title">
+<h2 id="qt-install-title">Install Qt</h2>
+<p>Qt WebEngine provides Relay’s faster remote viewer. Installation opens a terminal and may ask for your administrator password.</p>
+<code id="qt-install-command"></code>
+<p class="dialog-note">The package manager shows the download and disk space required. Restart Relay after installation.</p>
+<div class="dialog-actions"><button id="qt-install-start" type="button">Open installation terminal</button><button id="qt-install-cancel" type="button">Cancel</button></div>
+</dialog>
+<dialog id="vnc-auth" aria-labelledby="vnc-password-title"><form id="vnc-auth-form">
+<h2 id="vnc-password-title">Connect to computer</h2>
+<label id="remote-name-row">Computer name <input id="remote-name" maxlength="100"></label>
+<div class="connection-row"><label for="remote-host">IP / hostname</label><div class="endpoint-inputs"><input id="remote-host" maxlength="253" required><input id="remote-port" aria-label="Port" title="Port" type="number" min="1" max="65535" value="5900" required></div></div>
+<div id="remote-mode-row" class="connection-row"><label for="remote-mode">Connection</label><div class="connection-selects"><select id="remote-mode"><option value="vnc">VNC</option><option value="apple">Apple</option><option value="rdp" disabled>RDP</option></select><select id="remote-encoding" aria-label="Encoding" title="Encoding"></select></div></div>
+<label id="remote-audio-row"><span>Play audio</span><input id="remote-audio" type="checkbox" checked></label>
+<label>Display size <select id="remote-scale"><option value="0">Local</option><option value="1">Native 1×</option><option value="2">Native 2×</option><option value="-1">Fit</option></select></label>
+<label id="remote-account-row" hidden><span id="remote-account-label">Mac account</span> <input id="remote-account" maxlength="100" autocomplete="username"></label>
+<label><span id="remote-password-label">VNC password</span><span class="password-input"><input id="vnc-password" type="password" autocomplete="off"><button id="password-visibility" type="button" aria-label="Show password" title="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></span></label>
+<label class="remember-password"><input id="remember-password" type="checkbox" checked> Remember password and connect at startup</label>
+<div class="connection-feedback">
+<p id="connection-progress" role="status"></p>
+<p id="connection-status" role="status"></p>
+<p class="dialog-note" id="remote-credentials-note">Saved passwords are stored locally in your user settings. Standard VNC does not encrypt desktop or input traffic.</p>
+<a id="remote-accept-key" href="#" hidden>Accept new key</a>
+</div>
+<div class="dialog-actions"><button id="remote-view" type="button">View</button><button id="remote-remove" type="button">Remove</button><button id="remote-connect" type="submit">Connect</button><button id="vnc-cancel" type="button">Close</button></div>
+</form></dialog>
+<script>/* relay:remote */</script>
+<script>/* relay:view */</script>
+</body>
+</html>

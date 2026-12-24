@@ -1,0 +1,18 @@
+{
+  "title": "Relay Android viewer",
+  "version": "0.1.0",
+  "platforms": [
+    "android"
+  ],
+  "assets": [
+    "README.md",
+    "java/**/*.java",
+    "AndroidManifest.xml"
+  ],
+  "components": [
+    "../remote/resource.json"
+  ],
+  "android_manifests": [
+    "AndroidManifest.xml"
+  ]
+}

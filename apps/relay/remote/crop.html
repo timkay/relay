@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Relay crop</title>
+<style>
+:root{color-scheme:light dark}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151515;font:13px system-ui}
+#desktop{position:absolute;outline:none;touch-action:none}#menu-button{position:fixed;left:8px;top:8px;z-index:2}
+#menu{position:fixed;left:8px;top:38px;z-index:3;padding:6px;background:Canvas;border:1px solid GrayText;border-radius:6px;min-width:160px}
+#menu button{display:block;width:100%;text-align:left;padding:6px;border:0;background:transparent;color:CanvasText}#menu button:hover{background:color-mix(in srgb,Highlight 25%,transparent)}
+#status{position:fixed;bottom:8px;left:8px;background:Canvas;color:CanvasText;padding:4px 8px;border-radius:4px;pointer-events:none}
+</style>
+<button id="menu-button" data-native-menu-button aria-label="Application menu" aria-haspopup="menu" aria-expanded="false">☰</button>
+<div id="menu" data-native-menu role="menu" hidden>
+<button id="crop-new" role="menuitem">Crop…</button>
+<button id="top" role="menuitemcheckbox" aria-checked="false">Always on top</button>
+<button id="startup" role="menuitemcheckbox" aria-checked="false">Start at login</button>
+<button id="about" role="menuitem" data-nicotine-about>About…</button>
+<button id="close" role="menuitem">Close window</button>
+<button id="quit" role="menuitem">Quit Relay</button>
+</div>
+<canvas id="desktop" tabindex="0" aria-label="Remote crop"></canvas>
+<div id="status">Connecting crop…</div>
+<script>/* relay:crop */</script>

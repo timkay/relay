@@ -1,0 +1,4 @@
+{
+  "title": "Remote host protocol",
+  "description": "RSA/SRP authentication, encrypted control records and H.264 SRTP for the Android remote host."
+}

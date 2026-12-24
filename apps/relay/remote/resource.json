@@ -1,0 +1,39 @@
+{
+  "title": "Relay remote desktop",
+  "version": "0.1.112",
+  "assets": [
+    "diagnostics.js",
+    "edge-dwell.js",
+    "crops.js",
+    "crop-stream.js",
+    "displays.js",
+    "des.js",
+    "overlay-stack.js",
+    "key-overlay.js",
+    "clipboard-overlay.js",
+    "clipboard-transfer.js",
+    "clipboard-packets.js",
+    "write-flow.js",
+    "rfb.js",
+    "rdp-chroma.js",
+    "rdp-video.js",
+    "zrle.js",
+    "keyboard.js",
+    "identity.js",
+    "desktop.js",
+    "preview.js",
+    "discovery.js",
+    "README.md",
+    "viewer.html",
+    "viewer.js",
+    "window-channel.js",
+    "crop.html",
+    "crop-view.js"
+  ],
+  "platforms": [
+    "linux",
+    "macos",
+    "windows",
+    "android"
+  ]
+}

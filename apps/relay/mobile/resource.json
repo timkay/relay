@@ -1,0 +1,15 @@
+{
+  "title": "Relay mobile viewer",
+  "version": "0.1.0",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "assets": [
+    "index.html",
+    "view.js"
+  ],
+  "dependencies": [
+    "../remote"
+  ]
+}

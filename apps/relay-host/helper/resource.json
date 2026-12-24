@@ -1,0 +1,6 @@
+{
+  "title": "Relay Remote display helper",
+  "version": "0.1.0",
+  "platforms": ["android"],
+  "assets": ["*.js"]
+}

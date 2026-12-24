@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{font:16px system-ui;margin:0;padding:16px;color:var(--theme-text,#202638);background:var(--theme-background,#fff)}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:24px;margin:8px 0}button,input,select{font:inherit;border:1px solid #8993a3;border-radius:6px;padding:10px;background:var(--theme-surface,#f5f6f8);color:inherit}button{cursor:pointer}label{display:block;margin:12px 0 4px}select{width:100%}#status{height:4.5em;overflow:auto;white-space:pre-wrap}#wireless{height:46px}#login,#wireless{width:100%;text-align:left;margin:6px 0}#menu{position:absolute;right:16px;padding:8px;background:var(--theme-surface,#fff);border:1px solid #8993a3;z-index:2}#menu button{display:block;width:100%;margin:4px 0}dialog{max-width:calc(100% - 64px);border:1px solid #8993a3;border-radius:10px;background:var(--theme-surface,#fff);color:inherit}dialog input{box-sizing:border-box;width:100%}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.password{position:relative}.password input{padding-right:48px}.password button{position:absolute;right:2px;top:2px;bottom:2px;width:42px;padding:4px}#error{color:#c32b31;min-height:1.3em}small{display:block;margin:8px 0}
+/* Mirror mode uses the phone's resolution and density. Keep these controls
+   visible, but clearly distinguish them from editable settings. */
+select:disabled {
+  color: GrayText;
+  border-color: GrayText;
+  opacity: 0.55;
+  cursor: default;
+}
+label:has(+ select:disabled) {
+  color: GrayText;
+}
+</style></head><body>
+<header><div style="display:flex;align-items:center;gap:10px"><span style="display:flex;width:40px;height:40px" aria-hidden="true"><!-- relay-host:logo --></span><h1>Relay Remote</h1></div><button id="menu-button" aria-label="Menu" aria-expanded="false">☰</button></header>
+<div id="menu" hidden><button id="wireless-manual">Open wireless debugging</button><button data-nicotine-about>About</button><button id="quit">Quit</button></div>
+<p id="status" role="status">Starting…</p>
+<button id="wireless">Set up remote access</button>
+<small id="pairing-detail" style="height:5em;overflow:auto">A pairing code is needed to set up remote access. First you will be asked to share the screenshots folder. Then in Developer mode, find the Wireless Debugging pair button, click it, then take a screen shot.</small>
+<small>Connect with Apple · H.264 · port 5902.</small><p id="address"></p>
+<button id="login">Login: relay / ****</button>
+<label for="mode">Display</label><select id="mode"><option value="mirror">Mirror phone</option><option value="extended">Independent desktop</option></select>
+<label for="resolution">Resolution</label><select id="resolution"><option value="2560x1440">2560 × 1440</option><option value="1920x1080">1920 × 1080</option><option value="1280x720">1280 × 720</option></select>
+<label for="density">Density</label><select id="density"><option value="160">160 dpi — more space</option><option value="240">240 dpi</option><option value="320">320 dpi — phone density</option></select>
+<dialog id="credentials"><form method="dialog"><h2>Sharing credentials</h2><label for="name">Name</label><input id="name" maxlength="100" autocomplete="username"><label for="password">Password</label><div class="password"><input id="password" type="password" maxlength="512" autocomplete="current-password"><button id="show-password" type="button" aria-label="Show password" aria-pressed="false">◉</button></div><small>Saving reconnects sharing with the new login.</small><p id="error" role="alert"></p><div class="actions"><button value="cancel">Cancel</button><button id="save" type="button">Save</button></div></form></dialog>
+<script>/* relay-host:view */</script></body></html>

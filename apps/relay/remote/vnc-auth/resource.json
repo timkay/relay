@@ -1,0 +1,15 @@
+{
+  "title": "Relay VNC RSA-AES security",
+  "version": "0.1.4",
+  "assets": [
+    "crypto.js",
+    "ra2.js",
+    "README.md"
+  ],
+  "platforms": [
+    "linux",
+    "macos",
+    "windows",
+    "android"
+  ]
+}
