@@ -84,7 +84,7 @@ export class RemoteWindow extends WebViewWindow {
   placeWindow(frame) { return frame; }
   open() { this.parent.adapter.openRemoteWindow(this); }
   send(value) { this.evaluate?.(`window.relayViewerReceive(${JSON.stringify(value)});`); }
-  enterSourceCrop(crop) {
+  enterSourceCrop(crop,presentation) {
     if (!this.bounds) this.bounds = this.parent.adapter.prepareRemoteWindow(this);
     this.keyboardWanted = false; this.setKeyboardCapture(false); this.motion = null;
     this.desktopState = this.state;
@@ -100,7 +100,7 @@ export class RemoteWindow extends WebViewWindow {
     this.parent.lifecycle?.refresh(); this.frame = null;
     crop.setWindowBackend(nicotine.platform === 'linux' ? (this.nativeWayland ? 'GdkWaylandDisplay' : 'GdkX11Display') : nicotine.platform);
     crop.send = value => this.send({cropSettings:value.settings});
-    this.parent.adapter.sourceCropWindow(this, true);
+    this.parent.adapter.sourceCropWindow(this, true, presentation);
     this.send({sourceCrop:{bounds:crop.record.bounds, settings:crop.settings(),windowed:crop.record.windowed === true,customHeader:this.windowedRemote}});
     if (this.parent.activeViewer === this) this.parent.activeViewer = null;
     this.parent.refreshEdgeStrips();

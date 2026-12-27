@@ -72,7 +72,7 @@ export class Adapter extends MacWebViewAdapter {
     Native.objc(viewer.window).void['orderOut:'](null);
     installSourceCropClose(viewer);
   }
-  sourceCropWindow(viewer,active) {
+  sourceCropWindow(viewer,active,presentation) {
     if (active && !viewer.sourceCrop.record.windowed) {
       viewer.cropShell ??= new MacCropShell(viewer);
       if (viewer.cropShell.activate(viewer.sourceCrop)) return;
@@ -112,7 +112,13 @@ export class Adapter extends MacWebViewAdapter {
         viewer.sourceCrop.initialPosition = null;
       }
       if (viewer.sourceCrop) recoverMacWindow(window);
-      window.void['orderFront:'](null);
+      if (presentation?.maximized) {
+        // The saved frame is the unzoomed frame. Let AppKit retain it for Zoom.
+        viewer.sourceCrop.initialContent = null;
+        if (!window.u8.isZoomed()) window.void['zoom:'](null);
+      }
+      if (presentation?.minimized) window.void['miniaturize:'](null);
+      else window.void['orderFront:'](null);
     }
   }
   showRemoteWindow(viewer, visible) {

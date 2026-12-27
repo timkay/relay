@@ -8,6 +8,7 @@
     "tests/test_relay_video_pause_capability.cjs",
     "tests/test_relay_qt_rendering.mjs",
     "tests/test_relay_edge_diagnostics.cjs",
+    "tests/test_relay_reconnect_windows.cjs",
     "tests/test_relay_host_sharing.mjs"
   ]
 }

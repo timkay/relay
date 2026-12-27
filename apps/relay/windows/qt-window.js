@@ -64,6 +64,10 @@ export class QtRemoteAdapter extends QtWebViewAdapter {
           this.native.move(this.frame, this.scale || 1);
           this.fullscreenViewer(viewer, !!this.fullscreen);
         }
+        if (message.shell === 'crop' && (message.visible || message.minimized)) {
+          this.cropMinimized = message.minimized;
+          if (!this.cropMinimized) this.cropMaximized = message.maximized;
+        }
         publishNativeVisibility(viewer,message.visible,true);
       } else if (message.action === 'crop-size-applied') {
         if (message.generation === this.cropLayoutGeneration)
@@ -80,6 +84,7 @@ export class QtRemoteAdapter extends QtWebViewAdapter {
     viewer.send = value => this.transmit?.(value) ?? false;
     viewer.setTopmost = value => this.native.coverLocalApps(value);
     viewer.minimize = () => this.window({minimize:true});
+    viewer.isMinimized = () => this.cropMinimized === true;
     viewer.beginDrag = () => this.window({drag:true});
     viewer.dispose = () => this.dispose();
     const script = new File('./remote/window-channel.js').text();
@@ -106,7 +111,7 @@ export class QtRemoteAdapter extends QtWebViewAdapter {
   }
   toggleMaximize() { this.window({maximize:true}); }
   window(value) { return this.transmit?.({window: value}); }
-  sourceCropWindow(viewer,active) {
+  sourceCropWindow(viewer,active,presentation) {
     this.pendingCropWindow = null;
     this.cropLayoutGeneration = (this.cropLayoutGeneration || 0) + 1;
     const preserve = !active && viewer.suspendedCrop === viewer.sourceCrop && !viewer.sourceCrop.record.windowed;
@@ -130,11 +135,11 @@ export class QtRemoteAdapter extends QtWebViewAdapter {
     this.frame=null;
     if (!resume) this.native.type(active);
     if (active && !resume) this.native.backgroundMap();
-    const backgroundMap = active && !this.visible && !this.native.xid;
+    const backgroundMap = active && !this.visible && !this.native.xid && !presentation?.minimized;
     if (backgroundMap) this.backgroundMapPending = true;
     if (!resume) this.native.coverLocalApps(active && viewer.state.top);
     const position = active && viewer.sourceCrop.initialPosition;
-    const command = {sourceCrop:active,preserveCrop:preserve,cropBackground:viewer.parent.themeBackground,cropSizeQuery:resume,cropLayoutGeneration:this.cropLayoutGeneration,
+    const command = {sourceCrop:active,presentation,preserveCrop:preserve,cropBackground:viewer.parent.themeBackground,cropSizeQuery:resume,cropLayoutGeneration:this.cropLayoutGeneration,
       aspectRatio:active ? viewer.sourceCrop.aspectRatio : 0,windowed:active && !!viewer.sourceCrop.record.windowed,
       settings:active ? viewer.sourceCrop.settings() : null,
       frame:active && !resume ? {x:position ? position.x : viewer.state.x ?? viewer.bounds.x,

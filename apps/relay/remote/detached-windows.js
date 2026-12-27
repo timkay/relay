@@ -6,6 +6,7 @@ export class DetachedWindows {
   constructor(parent) {
     this.parent = parent;
     this.windows = new Map();
+    this.retryPresentations = new Map();
     this.path = `${parent.directory}/detached-windows.json`;
     try { this.ids = JSON.parse(parent.readText(this.path) || '{}'); }
     catch (_) { this.ids = {}; }
@@ -29,14 +30,25 @@ export class DetachedWindows {
       if (!viewer.size || viewer.closed) continue;
       const current = this.windows.get(viewer.computer.id);
       if (!current) {
-        // Only a new session can open a window automatically. Layout and
-        // connection changes never choose a new mode for an existing viewer.
+        // A fresh connection uses its layout. An automatic retry restores
+        // the user's presentation, even if the route has since changed.
         if (viewer.presentationInitialized) continue;
+        const id = viewer.computer.id;
+        const previous = this.retryPresentations.get(id);
+        let tile;
+        if (!this.parent.pendingWake?.has(id)) {
+          if (previous && (!viewer.remoteActive || viewer.sourceCrop)) {
+            tile = tiles.find(item => item.id === previous.tile && item.available !== false);
+            // A framebuffer can arrive before its screen is enumerated.
+            if (!tile) continue;
+          } else if (previous === undefined && !viewer.remoteActive) {
+            tile = tiles.find(item => (item.connectionId || item.id) === id &&
+              item.available !== false && !attached.has(item.id));
+          }
+        }
+        this.retryPresentations.delete(id);
         viewer.presentationInitialized = true;
-        if (viewer.remoteActive || this.parent.pendingWake?.has(viewer.computer.id)) continue;
-        const tile = tiles.find(item => (item.connectionId || item.id) === viewer.computer.id &&
-          item.available !== false && !attached.has(item.id));
-        if (tile) this.open(viewer, tile);
+        if (tile) this.open(viewer, tile, previous);
         continue;
       }
       const tile = tiles.find(item => item.id === current.tile.id);
@@ -65,7 +77,7 @@ export class DetachedWindows {
   present(viewer, window) {
     viewer.send({sourceCrop:{bounds:window.record.bounds,settings:window.settings(),windowed:true,customHeader:true}});
   }
-  open(viewer, tile) {
+  open(viewer, tile, presentation) {
     let id = this.ids[viewer.computer.id];
     if (!/^[a-f0-9]{16}$/.test(id || '')) {
       id = this.ids[viewer.computer.id] = this.parent.network.bridge.crypto.token().slice(0,16);
@@ -86,13 +98,14 @@ export class DetachedWindows {
     }
     this.windows.set(viewer.computer.id, window);
     viewer.tile = tile;
-    viewer.enterSourceCrop(window);
+    viewer.enterSourceCrop(window,presentation);
   }
   show(id) {
     const tiles = this.parent.tiles();
     const tile = tiles.find(item => item.id === id);
     const viewer = tile && this.parent.viewerForTile(id);
     if (!viewer?.size) return false;
+    this.retryPresentations.delete(viewer.computer.id);
     viewer.presentationInitialized = true;
     // Only an explicit entry can switch presentation. Workspaces use the
     // saved layout, while edge navigation needs actual red or orange strips.
@@ -130,6 +143,16 @@ export class DetachedWindows {
     window.closeWindowGeometry();
     if (restore && !viewer.remoteActive && window.previousCrop && !window.previousCrop.closed)
       viewer.enterSourceCrop(window.previousCrop);
+  }
+  rememberForRetry(id) {
+    const viewer = this.parent.viewers.get(id);
+    // A failed handshake during a retry has no presentation of its own.
+    if (!viewer?.presentationInitialized || !viewer.size) return;
+    const window = this.windows.get(id);
+    this.retryPresentations.set(id,window && viewer.sourceCrop === window ? {
+      tile:window.tile.id, minimized:!!viewer.isMinimized?.(),
+      maximized:!!this.parent.adapter.windowedRemoteMaximized?.(viewer),
+    } : null);
   }
   disconnect(viewer) { this.closeWindow(viewer.computer.id,false); }
   shutdown() { for (const id of [...this.windows.keys()]) this.closeWindow(id,false); }

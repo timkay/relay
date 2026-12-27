@@ -41,13 +41,13 @@ Window {
         web.runJavaScript("window.relayWindowHost?.postMessage(" + JSON.stringify(JSON.stringify(message)) + ")")
     }
     function publishVisibility() {
-        post({action:"window-visibility", shell:"crop",
+        post({action:"window-visibility", shell:"crop", minimized:visibility === Window.Minimized, maximized:visibility === Window.Maximized,
             visible:visible && visibility !== Window.Minimized && visibility !== Window.Hidden})
     }
     onVisibleChanged: publishVisibility()
     onVisibilityChanged: publishVisibility()
     function geometry() {
-        if (cropExists && !applyingGeometry)
+        if (cropExists && !applyingGeometry && (!windowed || visibility === Window.Windowed))
             post({action:"crop-shell-geometry",frame:{x:Math.round(x),y:Math.round(y),width:Math.round(width),height:Math.round(height)}})
     }
     onXChanged: geometry()
@@ -248,11 +248,12 @@ Window {
                 backgroundMapTimer.targetWindow = shell
                 backgroundMapTimer.restart()
             } else {
-                if (command.visible !== undefined) shell.visible = command.visible
+                if (command.visible !== undefined && !command.presentation?.minimized) shell.visible = command.visible
                 if (command.backgroundMap)
                     web.runJavaScript("window.relayWindowHost?.postMessage(JSON.stringify({action:'window-background-mapped'}))")
             }
-            if (command.minimize) shell.showMinimized()
+            if (command.presentation?.maximized) shell.showMaximized()
+            if (command.minimize || command.presentation?.minimized) shell.showMinimized()
             if (command.maximize) {
                 if (shell.visibility === Window.Maximized) shell.showNormal()
                 else shell.showMaximized()

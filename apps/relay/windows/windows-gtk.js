@@ -304,6 +304,10 @@ export class GtkRelayWindows extends GtkWebViewAdapter {
     const window = gtk.ptr.gtk_window_new(0);
     viewer.window = window;
     viewer.minimize = () => gtk.void.gtk_window_iconify(viewer.window);
+    viewer.isMinimized = () => {
+      const surface = gtk.ptr.gtk_widget_get_window(viewer.window);
+      return !Native.isNull(surface) && Boolean(this.gdk.gdk_window_get_state(surface) & 2);
+    };
     gtk.void.gtk_window_set_title(window, viewer.title);
     gtk.void.gtk_window_set_decorated(window, Number(viewer.cropWindow === true));
     // Install the header before realization: GTK cannot replace a titlebar on
@@ -380,6 +384,7 @@ export class GtkRelayWindows extends GtkWebViewAdapter {
     if (!viewer.cropWindow) {
       this.connect(window, 'configure-event', 'i32', [null,null,null], () => {
         if (viewer.cropShells?.crop === viewer.sourceCrop || !viewer.sourceCrop || viewer.sourceCrop.initialContent) return 0;
+        if (viewer.windowedRemote && (gtk.gtk_window_is_maximized(window) || viewer.isMinimized())) return 0;
         const x=new Int32Array(1), y=new Int32Array(1), width=new Int32Array(1), height=new Int32Array(1);
         gtk.void.gtk_window_get_position(window,x.buffer,y.buffer);
         gtk.void.gtk_window_get_size(window,width.buffer,height.buffer);
@@ -498,7 +503,7 @@ export class GtkRelayWindows extends GtkWebViewAdapter {
     gtk.void.gtk_window_resize(crop.window, Math.round(width), Math.round(height + (crop.windowedRemote ? 40 : 0)));
     return {width:Math.round(width), height:Math.round(height)};
   }
-  sourceCropWindow(viewer, active) {
+  sourceCropWindow(viewer, active, presentation) {
     const gtk=this.gtk;
     if (active && viewer.sourceCrop.record.windowed !== true) {
       viewer.cropShells ??= new GtkCropShells(this, viewer);
@@ -535,6 +540,8 @@ export class GtkRelayWindows extends GtkWebViewAdapter {
     viewer.pendingCropWindow = {crop:viewer.sourceCrop, content:{...viewer.sourceCrop.initialContent}};
     this.applySourceCropWindow(viewer);
     gtk.void.gtk_window_set_focus_on_map(viewer.window, 0);
+    if (presentation?.maximized) gtk.void.gtk_window_maximize(viewer.window);
+    if (presentation?.minimized) gtk.void.gtk_window_iconify(viewer.window);
     gtk.void.gtk_widget_show(viewer.window);
     this.allowKeyboardGrab(viewer, true);
     gtk.void.gtk_widget_set_visible(viewer.displayModeControls, Number(viewer.sourceCrop.record.windowed === true));

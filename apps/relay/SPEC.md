@@ -375,7 +375,11 @@ Edge views offer **Local, Native 1×, Native 2×, Fit**:
 
 A windowed remote is an ordinary movable, resizable window. It uses the shared titleless toolbar style, with minimize,
 maximize, and close controls, and no hamburger menu. Reconnecting in the background
-must not steal focus. Close follows Relay's background behavior: minimize rather
+must not steal focus. When an interrupted connection recovers, its window returns
+on the same remote display with its previous frame and minimized or maximized
+state. A session with no window stays in the background. After an explicit
+disconnect, the next connection starts according to the layout.
+Close follows Relay's background behavior: minimize rather
 than discard the connection and its taskbar entry.
 
 The windowed connection dialog and toolbar offer **Local** and **Fit**, independent

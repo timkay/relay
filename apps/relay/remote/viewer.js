@@ -390,7 +390,8 @@
     if (mediaState === 'active') host('viewer-error', {detail, retryable});
     else host('control-resume-failed', {detail});
     rfb?.close(); socket?.close();
-    if (visible) host('viewer-hidden');
+    // The owner records the detached window's native state before teardown.
+    if (visible && !windowed) host('viewer-hidden');
     cancelEdgeHover();
     visible = false;
   }

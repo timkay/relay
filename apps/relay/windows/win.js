@@ -4,6 +4,13 @@ import { WindowsKeyboard } from '../../../js/nicotine/input/keyboard-win.js';
 import { wide } from '../../../js/nicotine/text.js';
 import { installSourceCropMenu } from './source-crop-win.js';
 import { WindowsCropShell } from './crop-shell-win.js';
+
+function windowPlacement(user, window) {
+  const placement = new Int32Array(11);
+  placement[0] = placement.byteLength;
+  return user.GetWindowPlacement(window,placement.buffer) ? placement : null;
+}
+
 export class Adapter extends Win32WebViewAdapter {
   installBrowser(app, browser) { app.relayBrowser = browser; }
   openCropWindow(crop) { crop.adapter.runWebView(crop); }
@@ -24,7 +31,10 @@ export class Adapter extends Win32WebViewAdapter {
     return user.ClientToScreen(viewer.window,point.buffer) ? {x:point[0],y:point[1]} : null;
   }
   windowedRemoteMaximized(viewer) {
-    return viewer.windowedRemote && Boolean(viewer.adapter.remoteUser.IsZoomed(viewer.window));
+    if (!viewer.windowedRemote) return false;
+    const user = viewer.adapter.remoteUser;
+    if (user.IsZoomed(viewer.window)) return true;
+    return !!(user.IsIconic(viewer.window) && (windowPlacement(user,viewer.window)?.[1] & 2)); // WPF_RESTORETOMAXIMIZED
   }
   remoteContentWorkArea(viewer) {
     const user = Native.library('user32.dll');
@@ -69,7 +79,7 @@ export class Adapter extends Win32WebViewAdapter {
     if (viewer.cropShell?.active) viewer.cropShell.menu.receive(text);
     else if (viewer.sourceCrop) viewer.winSourceMenu.menu.receive(text);
   }
-  sourceCropWindow(viewer,active) {
+  sourceCropWindow(viewer,active,presentation) {
     if (active && !viewer.sourceCrop.record.windowed) {
       viewer.cropShell ??= new WindowsCropShell(viewer);
       if (viewer.cropShell.activate(viewer.sourceCrop)) return;
@@ -90,8 +100,9 @@ export class Adapter extends Win32WebViewAdapter {
     const position = viewer.sourceCrop.initialPosition;
     const x = position ? position.x + size[0] : viewer.state.x ?? viewer.bounds.x;
     const y = position ? position.y + size[1] - (viewer.windowedRemote ? 40 * scale : 0) : viewer.state.y ?? viewer.bounds.y;
+    const restorePlacement = presentation?.minimized || presentation?.maximized;
     user.SetWindowPos(window,viewer.state.top ? -1n : -2n,x,y,
-      size[2]-size[0],size[3]-size[1],0x70);
+      size[2]-size[0],size[3]-size[1],restorePlacement ? 0x30 : 0x70);
     if (position) {
       Object.assign(viewer.state,{x,y});
       viewer.sourceCrop.initialPosition = null;
@@ -101,7 +112,32 @@ export class Adapter extends Win32WebViewAdapter {
       user.GetClientRect(window,client.buffer);
       viewer.sourceCrop.initialContent = {width:(client[2]-client[0])/dpi,height:(client[3]-client[1])/dpi - (viewer.windowedRemote ? 40 : 0)};
     }
+    if (restorePlacement) this.restoreWindowPlacement(viewer,presentation);
     if (!viewer.windowedRemote && viewer.sourceMenuText) viewer.winSourceMenu.menu.receive(viewer.sourceMenuText);
+  }
+  restoreWindowPlacement(viewer, presentation) {
+    const user = viewer.adapter.remoteUser, window = viewer.window;
+    const placement = windowPlacement(user,window);
+    viewer.check(placement, 'Cannot read the reconnected window placement');
+    placement[1] = presentation.minimized && presentation.maximized ? 2 : 0;
+    placement[2] = presentation.minimized ? 7 : 3; // SW_SHOWMINNOACTIVE or SW_SHOWMAXIMIZED
+    if (presentation.maximized) viewer.sourceCrop.initialContent = null;
+    // SetWindowPlacement can activate even a minimized window. Veto activation
+    // of this HWND only while applying its placement on the current GUI thread.
+    this.placementHook ??= Native.callback.i64(0,0n,null,(code,handle,data) => {
+      if ((code === 5 || code === 9) && handle === this.placementWindow) return 1n; // HCBT_ACTIVATE, HCBT_SETFOCUS
+      return user.i64.CallNextHookEx(null,code,handle,data);
+    });
+    const thread = Native.library('kernel32.dll').GetCurrentThreadId();
+    const hook = user.ptr.SetWindowsHookExW(5,this.placementHook,null,thread); // WH_CBT
+    viewer.check(!Native.isNull(hook), 'Cannot preserve focus while restoring the remote window');
+    this.placementWindow = Native.address(window);
+    try {
+      viewer.check(user.SetWindowPlacement(window,placement.buffer), 'Cannot restore the remote window placement');
+    } finally {
+      this.placementWindow = null;
+      user.UnhookWindowsHookEx(hook);
+    }
   }
   showRemoteWindow(viewer, visible) {
     if (!visible && viewer.cropShell?.active && viewer.suspendedCrop === viewer.sourceCrop) return;

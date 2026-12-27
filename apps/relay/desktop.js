@@ -803,6 +803,7 @@ export class Relay extends WebViewWindow {
         const computer = this.computers.find(item => item.id === message.id);
         if (computer) this.send({savedPassword: {id: computer.id, backend: computer.backend, username: computer.username, password: this.savedPassword(computer), automatic: message.automatic === true}});
       } else if (message.action === 'remote-viewer-create') {
+        if (!message.retry) this.detached.retryPresentations.delete(message.id);
         if (this.sleepingRemotes.has(message.id)) return;
         const computer = this.computers.find(item => item.id === message.id);
         this.check(['vnc', 'rdp'].includes(computer?.protocol) && typeof message.password === 'string' && message.password.length <= 4096, 'Invalid VNC viewer');
@@ -866,12 +867,16 @@ export class Relay extends WebViewWindow {
         this.network.open(computer.id, endpoint.host, endpoint.port);
       } else if (message.action === 'remote-write') this.network?.write(message.id, message.data, message.inputType);
       else if (message.action === 'remote-close') {
-        if (!message.retry) this.pendingWake.delete(message.id);
+        if (message.retry === true) this.detached.rememberForRetry(message.id);
+        else {
+          this.detached.retryPresentations.delete(message.id);
+          this.pendingWake.delete(message.id);
+        }
         if (this.sleepingRemotes.has(message.id)) return;
         if (message.retry !== true) {
           this.automaticConnections.delete(message.id);
         }
-        this.closeViewer(message.id); this.network?.close(message.id);
+        this.closeViewer(message.id, message.retry !== true);
       }
       else if (message.action === 'remote-arm') {
         this.check(Array.isArray(message.edges) && message.edges.every(edge => ['left', 'right', 'top', 'bottom'].includes(edge)), 'Invalid edges');

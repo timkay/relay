@@ -101,7 +101,8 @@ export class Adapter extends GtkWebViewAdapter {
     return this.relayWindows(viewer.parent).cropContentOrigin(viewer);
   }
   windowedRemoteMaximized(viewer) {
-    // Qt constrains its own native frame, including maximized views.
+    if (viewer.windowAdapter instanceof QtRemoteAdapter)
+      return viewer.windowedRemote && viewer.windowAdapter.cropMaximized === true;
     return viewer.windowedRemote && viewer.windowAdapter instanceof GtkRelayWindows &&
       Boolean(viewer.windowAdapter.gtk.gtk_window_is_maximized(viewer.window));
   }
@@ -126,7 +127,7 @@ export class Adapter extends GtkWebViewAdapter {
     gdk.void.gdk_monitor_get_workarea(monitor,area.buffer);
     return {width:area[2]-chromeWidth,height:area[3]-chromeHeight};
   }
-  sourceCropWindow(viewer, active) { viewer.windowAdapter.sourceCropWindow(viewer,active); }
+  sourceCropWindow(viewer, active, presentation) { viewer.windowAdapter.sourceCropWindow(viewer,active,presentation); }
   closeSuspendedCrop(viewer, crop) { viewer.windowAdapter.closeSuspendedCrop?.(viewer, crop); }
   finishCropPlacement(viewer) { viewer.windowAdapter.finishCropPlacement?.(viewer); }
   sourceCropMenu(viewer,text) { viewer.windowAdapter.sourceCropMenu?.(viewer,text); }
