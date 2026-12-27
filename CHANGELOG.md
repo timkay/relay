@@ -1,3 +1,9 @@
+# Relay 0.1.619
+
+Returning to a remote window on macOS keeps inactive-window hover effects
+local. Detailed logging records viewer visibility changes and pointer input
+when the remote cursor enters a screen edge.
+
 # Relay 0.1.618
 
 Linux Qt viewers use software rendering on NVIDIA driver 580.196.07 to

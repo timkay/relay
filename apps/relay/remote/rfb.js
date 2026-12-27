@@ -653,6 +653,15 @@
       const rightChanged = changed & 4;
       this.buttons = buttons;
       this.send(packet(6, data => { data.setUint8(0, 5); data.setUint8(1, buttons); data.setUint16(2, this.x); data.setUint16(4, this.y); }), 'pointer');
+      if (globalThis.RelayDiagnostics?.enabled) {
+        // Record crossings, including button-free motion, without tracing a user's mouse path.
+        const edge = this.y < 12 ? 'top' : this.y >= this.height - 12 ? 'bottom'
+          : this.x < 12 ? 'left' : this.x >= this.width - 12 ? 'right' : null;
+        if (edge && edge !== this.lastLoggedPointerEdge) this.log?.({event:'pointer-edge-input', edge,
+          framebufferWidth:this.width, framebufferHeight:this.height,
+          reason:`${userInput ? 'Input' : 'Automatic'} at ${this.x},${this.y}, buttons ${buttons}`});
+        this.lastLoggedPointerEdge = edge;
+      } else this.lastLoggedPointerEdge = null;
       if (changed) this.log?.({event: 'pointer-button-input', reason:
         'buttons ' + buttons + '; remote position ' + this.x + ',' + this.y});
       if (changed && this.showSentKeys && window.RelayKeyOverlay) {

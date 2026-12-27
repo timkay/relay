@@ -5,6 +5,8 @@ export function publishNativeVisibility(viewer, visible, force = false) {
   visible = visible === true;
   const changed = viewer.nativeVisibility !== visible;
   viewer.nativeVisibility = visible;
+  if (changed) viewer.parent.logProtocol?.(viewer.computer,
+    {event:'window-visibility',reason:visible ? 'visible' : 'hidden'});
   if (changed || force) viewer.send({nativeVisibility:visible});
   if (changed && viewer.parent.activeViewer === viewer) viewer.parent.refreshEdgeStrips();
 }

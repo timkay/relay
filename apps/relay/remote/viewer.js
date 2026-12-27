@@ -323,6 +323,9 @@
   }
   for (const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']) {
     canvas.addEventListener(type, event => {
+      // The macOS framework synthesizes pointer moves to paint inactive hover.
+      // Only native input may move the remote cursor.
+      if (type === 'pointermove' && !event.isTrusted) return;
       if (nativeInputSync && visible && !moving && (pendingPointers || type === 'pointerdown')) {
         event.preventDefault(); event.stopImmediatePropagation();
         if (type === 'pointerdown') { canvas.focus({preventScroll:true}); canvas.setPointerCapture(event.pointerId); }
@@ -475,6 +478,7 @@
       returnToPrevious();
     };
     const hover = event => {
+      if (!event.isTrusted) return;
       if (event.buttons || !available() || !edgeReady) { cancelEdgeHover(); return; }
       if (edgeDwell.enter(edge, () => activate(false))) {
         clearTimeout(edgeTimer);
@@ -486,6 +490,7 @@
     // retries it; an intentional click also works without interior arming.
     strip.onpointermove = hover;
     strip.onpointerleave = event => {
+      if (!event.isTrusted) return;
       const rect = bounds();
       edgeDwell.leave(event.clientX - rect.left, event.clientY - rect.top,
         rect.right - rect.left, rect.bottom - rect.top, 12);
@@ -608,6 +613,7 @@
   // Native window motion must not turn a stationary pointer into a fresh
   // edge crossing. Arm only after real pointer motion inside the fitted image.
   document.addEventListener('pointermove', event => {
+    if (!event.isTrusted) return;
     if (!wakePanel.hidden) {
       if (awayFromEdges({x:event.clientX,y:event.clientY}, wakePanel.getBoundingClientRect(), 12)) edgeReady = true;
       return;

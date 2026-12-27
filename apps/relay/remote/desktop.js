@@ -965,7 +965,7 @@
       error('Connecting to ' + computer.name + '…');
       canvas.oncontextmenu = event => event.preventDefault();
       canvas.onpointermove = event => {
-        if (!active || session.entering || closing || active !== session) return;
+        if (!event.isTrusted || !active || session.entering || closing || active !== session) return;
         const bounds = canvas.getBoundingClientRect();
         if (awayFromEdges({x:event.clientX, y:event.clientY}, bounds)) session.edgeReady = true;
         pointer = pointerPosition(event, canvas);
@@ -985,7 +985,7 @@
         event.preventDefault(); scroll(session, event.deltaX, event.deltaY, event.deltaMode);
       };
       canvas.onpointerleave = event => {
-        if (active !== session || session.entering || closing || session.rfb.buttons) return;
+        if (!event.isTrusted || active !== session || session.entering || closing || session.rfb.buttons) return;
         const rect = canvas.getBoundingClientRect();
         const edge = event.clientX <= rect.left ? 'left' : event.clientX >= rect.right ? 'right' : event.clientY <= rect.top ? 'top' : 'bottom';
         traverse(edge);

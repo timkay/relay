@@ -26,7 +26,7 @@
     event.preventDefault(); canvas.focus(); canvas.setPointerCapture(event.pointerId);
     buttons |= [1,2,4][event.button]; pointer(event);
   };
-  canvas.onpointermove = pointer;
+  canvas.onpointermove = event => { if (event.isTrusted) pointer(event); };
   canvas.onpointerup = event => {
     buttons &= ~[1,2,4][event.button]; pointer(event);
     if (!buttons && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);

@@ -4,7 +4,7 @@
   const detailedEvents = new Set([
     'rate', 'receiving', 'framebuffer-pixel-sample', 'viewer-geometry',
     'command-key-input', 'command-shortcut-input', 'alt-shortcut-input', 'native-right-button',
-    'right-button-input', 'pointer-button-input', 'wheel-input', 'apple-video-packets',
+    'right-button-input', 'pointer-button-input', 'pointer-edge-input', 'wheel-input', 'apple-video-packets',
   ]);
   globalThis.RelayDiagnostics = {
     enabled: false,
