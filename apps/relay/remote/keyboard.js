@@ -40,7 +40,14 @@
       if (event.key === 'Escape' && event.ctrlKey && event.shiftKey) {
         this.release(); this.escape(); return;
       }
-      this.native({code: event.code || event.key, symbol: symbol(event), down: event.type === 'keydown'});
+      // Windowed Mac viewers receive WebKit's composed Option character (e.g. ∫).
+      // RDP needs the letter scan code alongside the separately sent Alt key.
+      let value = symbol(event);
+      if (this.rdpOptionLetters && event.altKey && /^Key[A-Z]$/.test(event.code) &&
+          (value > 127 || event.key === 'Dead')) {
+        value = event.code[3].toLowerCase().charCodeAt(0);
+      }
+      this.native({code: event.code || event.key, symbol:value, down:event.type === 'keydown'});
     }
     native(event) {
       const client = this.client();

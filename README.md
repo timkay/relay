@@ -4,7 +4,7 @@ Arrange your computers like extra monitors. Put a Mac to the left of your laptop
 
 ![Relay’s display grid with a laptop in the center and four connected example computers around it](screenshots/overview.png)
 
-[Illustrated feature guide](GUIDE.md) · [Connect your first computer](GUIDE.md#automatic-discovery-and-configuration) · [Update Relay](GUIDE.md#automatic-updates)
+[Illustrated feature guide](GUIDE.md) · [Keyboard shortcuts](KEYBOARD.md) · [Connect your first computer](GUIDE.md#automatic-discovery-and-configuration) · [Update Relay](GUIDE.md#automatic-updates)
 
 ## Three ways to use a remote desktop
 

@@ -6,7 +6,7 @@ Put your Mac to the left of your laptop and your Windows PC to the right. With R
 
 You can also work on two computers side by side or bring just one live chart, terminal, or camera feed onto your desktop. Choose a view for each task and switch between them on the same connection.
 
-[Download Relay](https://nicotine.thingcontrol.com/apps/relay/) · [Connect your first computer](#automatic-discovery-and-configuration) · [Update Relay](#automatic-updates)
+[Download Relay](https://nicotine.thingcontrol.com/apps/relay/) · [Keyboard shortcuts](KEYBOARD.md) · [Connect your first computer](#automatic-discovery-and-configuration) · [Update Relay](#automatic-updates)
 
 The screenshots use Relay’s interface with sample computers, a demonstration desktop, and an example update. Menus, window controls, and available codecs vary by platform.
 
@@ -179,6 +179,7 @@ To change automatic checks, select **Relay** under **Apply to** and choose **Use
 | --- | --- |
 | An edge does nothing | Look for a shared red or orange side. Check whether **Use workspaces** is active. Move inside the desktop and approach the edge again. |
 | A computer appears but won't connect | Check that sharing is enabled, confirm the protocol and port, then use **Scan now**. |
+| The server disconnected Relay (RDP 0x1) | The server ended the connection without specifying why. GNOME Desktop Sharing does this when the screen locks. If locked, unlock the remote computer and reconnect. |
 | Two pointers appear | Enable **Show local pointer as dot when remote pointer is visible** in Relay preferences. |
 | A shortcut goes to the wrong computer | Enable **Show sent keys, mouse buttons and remote mapping** and try the shortcut again. |
 | A window disappears after reconnecting | Check the taskbar or Dock for a minimized viewer. On Mac, check **About…** for version 0.1.620 or later. |

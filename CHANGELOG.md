@@ -1,3 +1,9 @@
+# Relay 0.1.621 for macOS
+
+Windowed Native RDP sessions to Unix and Windows servers now send Option+B
+and Option+F as Alt+B and Alt+F for terminal word navigation. Relay also
+explains how to reconnect after a locked GNOME desktop ends an RDP session.
+
 # Relay 0.1.619
 
 Returning to a remote window on macOS keeps inactive-window hover effects

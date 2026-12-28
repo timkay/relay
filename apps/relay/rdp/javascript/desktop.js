@@ -83,6 +83,12 @@ export class JavascriptRdp {
       this.network.app.logProtocol?.(this.computer,{event:'rdp-' + event.stage,
         reason:event.detail || event.codec || event.stage});
     }
+    if (event.stage === 'server-capabilities' && nicotine.platform === 'macos') {
+      // RDP General Capability Set. Keep Mac and unidentified servers unchanged.
+      const windows = 1, unix = 4;
+      const optionLetters = event.osMajorType === windows || event.osMajorType === unix;
+      this.network.app.viewers?.get(this.computer.id)?.send({rdpOptionLetters:optionLetters});
+    }
     if (event.stage === 'demand-active') {
       if (this.viewer) {
         this.viewer.session = this.client.session;

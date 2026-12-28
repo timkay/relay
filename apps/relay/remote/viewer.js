@@ -801,7 +801,12 @@
     });
     if (clipboardAccepted && message.clipboard?.image) host('viewer-clipboard-ack', {
       id:message.clipboard.id, offset:clipboardOffset + message.clipboard.pixels.length});
-    if (message.init) nativeInputSync = message.init.nativeInputSync === true;
+    if (message.init) {
+      nativeInputSync = message.init.nativeInputSync === true;
+      keyboard.rdpOptionLetters = false;
+    }
+    if (typeof message.rdpOptionLetters === 'boolean' && computer?.backend === 'rdp')
+      keyboard.rdpOptionLetters = message.rdpOptionLetters;
     if (message.displaySize) {
       const remoteDisplaySize = message.displaySize;
       const ratio = remoteDisplaySize.scale ?? (devicePixelRatio || 1);

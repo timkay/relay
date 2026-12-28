@@ -2,6 +2,9 @@
 // network/startup failures, never repeated password, account or security errors.
 export function rdpFailure(code, detail, connected = false, phase = '') {
   const kind = code >>> 16, reason = code & 0xffff;
+  if (kind === 1 && reason === 1) {
+    detail = 'The server disconnected Relay (RDP 0x1). If the remote desktop is locked, unlock it and reconnect.';
+  }
   if (kind === 1 && reason === 5) {
     return Object.assign(Error('Another remote connection took over this session. Disconnect it on the other computer, then reconnect here. (RDP 0x5)'), {retryable:false});
   }
