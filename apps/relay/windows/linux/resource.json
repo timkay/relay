@@ -1,0 +1,9 @@
+{
+  "title": "Relay Linux Qt viewer",
+  "platforms": ["linux"],
+  "assets": [
+    "../qt-availability.qml",
+    "../viewer-qt.qml",
+    "../edges-wayland.qml"
+  ]
+}

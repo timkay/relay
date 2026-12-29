@@ -1,3 +1,9 @@
+# Relay 0.1.622
+
+Linux packages include the Qt viewer resources and owner process. Other
+platforms omit those Linux files. RDP workers select the background adapter
+for the host OS.
+
 # Relay 0.1.621 for macOS
 
 Windowed Native RDP sessions to Unix and Windows servers now send Option+B

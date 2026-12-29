@@ -6,7 +6,6 @@ import './remote/edge-dwell.js';
 import { StallTiming } from './remote/stall-timing.js';
 import { appHeaderBarDocument } from '../../js/nicotine/app-header/header.js';
 import { dialogDocument } from '../../js/nicotine/dialog/document.js';
-import { runQtViewerOwner } from './windows/qt-process.js';
 import { nativeRdpAvailable } from './rdp/javascript/transport.js';
 import { rdpSupport } from './rdp/native.js';
 import { rdpOptions, selectRdpOption } from './rdp/selection.js';
@@ -60,10 +59,11 @@ export class Relay extends WebViewWindow {
     this.networkReachable = false;
   }
   get argumentDefinitions() {
-    return {...super.argumentDefinitions, 'rdp-worker': {value:'DESCRIPTORS', foreground:true}, 'qt-viewer-owner': {value:'CONFIGURATION', foreground:true}};
+    return {...super.argumentDefinitions, 'rdp-worker': {value:'DESCRIPTORS', foreground:true},
+      ...this.adapter.viewerArguments};
   }
   start() {
-    if (this.options['qt-viewer-owner']) return runQtViewerOwner(this.options['qt-viewer-owner']);
+    if (this.options['qt-viewer-owner']) return this.adapter.runQtViewerOwner(this.options['qt-viewer-owner']);
     if (this.options['rdp-worker']) return runRdpWorker(this.options['rdp-worker']);
     return super.start();
   }

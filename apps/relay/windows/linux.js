@@ -6,13 +6,13 @@ import { registerAppIcon } from '../../../js/nicotine/icon-linux.js';
 import { GtkRelayWindows } from './windows-gtk.js';
 import { configureHevcDecoders } from '../remote/apple/hevc-linux.js';
 import { H264Decoders, configureH264Decoder } from '../remote/apple/h264-linux.js';
-import { QtAvailability } from './qt-availability.js';
-import { QtRemoteAdapter } from './qt-window.js';
+import { QtAvailability, QtInstallation, QtRemoteAdapter, runQtViewerOwner } from './linux/qt.js';
 import { selectEncoding } from '../remote/encoding-options.js';
 import { configureGtkRendering } from '../../../js/nicotine/media/webkit-gtk.js';
-import { QtInstallation } from './qt-installation.js';
 
 export class Adapter extends GtkWebViewAdapter {
+  get viewerArguments() { return {'qt-viewer-owner': {value:'CONFIGURATION', foreground:true}}; }
+  runQtViewerOwner(configuration) { return runQtViewerOwner(configuration); }
   errorParentSurface(app) {
     const viewer = app.activeViewer;
     if (viewer?.windowAdapter instanceof QtRemoteAdapter) return viewer.windowAdapter.native?.surface;

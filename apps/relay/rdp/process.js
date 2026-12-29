@@ -1,7 +1,7 @@
 import '../remote/sizing.js';
 import { encodeText } from '../../../js/nicotine/encode-text.js';
 import { UTF8Lines } from '../../../js/utf8-lines.js';
-import { Adapter as BackgroundAdapter } from '../../../js/nicotine/background/posix.js';
+import { Adapter as BackgroundAdapter } from '../../../js/nicotine/background/adapter.js';
 import { restartArguments } from '../../../js/nicotine/process.js';
 import { rdpSupport } from './native.js';
 import { platform } from '../../../js/nicotine/freerdp/adapter.js';

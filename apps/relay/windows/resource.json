@@ -1,9 +1,4 @@
 {
   "title": "Relay desktop windows",
-  "version": "0.1.64",
-  "assets": [
-    "qt-availability.qml",
-    "viewer-qt.qml",
-    "edges-wayland.qml"
-  ]
+  "version": "0.1.64"
 }

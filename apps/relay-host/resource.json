@@ -1,5 +1,5 @@
 {
-  "version": "0.1.95",
+  "version": "0.1.96",
   "title": "Relay Remote",
   "description": "Share an Android phone or an independent desktop with Nicotine Relay.",
   "identifier": "com.thingcontrol.relayremote",
@@ -32,7 +32,7 @@
     ],
     "website_package": "com.thingcontrol.relayremote",
     "website_certificate_sha256": "18e36907786f9bcae07c9f3313a98cf28a22bad0f8fd5f94ed2207a4453c4e77",
-    "version_code": 10096
+    "version_code": 10097
   },
   "source": "app.js",
   "play_testing": {
