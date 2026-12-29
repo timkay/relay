@@ -6,8 +6,17 @@
   ],
   "assets": [
     "README.md",
-    "java/**/*.java",
     "AndroidManifest.xml"
+  ],
+  "modules": [
+    "dns-worker.js"
+  ],
+  "worker_modules": [
+    "apps/relay/android/dns-worker.js",
+    "js/jni/java.js",
+    "js/jni/subclass.js",
+    "js/jni/subclass-reflection.js",
+    "js/jni/dex.js"
   ],
   "components": [
     "../remote/resource.json"

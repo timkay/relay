@@ -23,9 +23,9 @@ the Android SDK, JDK and ARM64 engine. Do not commit keys or credentials.
 ```sh
 python3 build.py linux --prebuilt "$SDK"
 python3 build.py android --prebuilt "$SDK"
-python3 build.py android --app relay-host --prebuilt "$SDK"
+python3 build.py android --app relay-remote --prebuilt "$SDK"
 ```
 
 Use `windows` or `macos` instead of `linux` for the corresponding desktop
 toolchain. See the [client notes](apps/relay/README.md) and
-[Android host notes](apps/relay-host/README.md) for manual tests.
+[Android host notes](apps/relay-remote/README.md) for manual tests.

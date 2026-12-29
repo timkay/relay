@@ -126,7 +126,7 @@ The timer applies separately to each connected computer. Reconnecting or restart
 
 Tap to click. Pinch to zoom and slide to pan. To drag an item on the remote, tap once, then quickly touch the same spot again and drag. Use **Keyboard** to type into a remote field, **Fit desktop** to see the whole display, or **Hosts** to return to the list.
 
-**Control an Android device from your computer.** Use the Relay Remote companion on the phone. Pair through Android’s **Wireless debugging** settings, then choose between mirroring the phone and opening a separate Android desktop. Choose **Quit** in Relay Remote to stop sharing. [Relay Remote setup](apps/relay-host/)
+**Control an Android device from your computer.** Use the Relay Remote companion on the phone. Pair through Android’s **Wireless debugging** settings, then choose between mirroring the phone and opening a separate Android desktop. Choose **Quit** in Relay Remote to stop sharing. [Relay Remote setup](apps/relay-remote/)
 
 ## Application integration
 

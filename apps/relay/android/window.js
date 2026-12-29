@@ -1,8 +1,8 @@
 import { SharedPreferences } from '../../../js/nicotine/android/preferences.js';
 import { AndroidWebViewAdapter } from '../../../js/nicotine/android/webview.js';
 import { Java } from '../../../js/jni/java.js';
+import { HostDiscovery, isLocalAddress } from './discovery.js';
 
-const Discovery = Java.type('com/thingcontrol/relay/HostDiscovery');
 const Context = Java.type('android/content/Context');
 export class Adapter extends AndroidWebViewAdapter {
   load() {
@@ -18,9 +18,9 @@ export class Adapter extends AndroidWebViewAdapter {
     finally { preferences.close(); }
   }
   discover() {
-    if (this.discovery) { Discovery.method('close','()V')(this.discovery); Java.release(this.discovery); }
-    this.discovery = Discovery.constructor('(Landroid/content/Context;)V')(this.activity);
-    Discovery.method('start','()V')(this.discovery);
+    if (this.discovery) this.discovery.close();
+    this.discovery = new HostDiscovery(this.activity);
+    this.discovery.start();
   }
   hideKeyboard() {
     const manager=Context.method('getSystemService','(Ljava/lang/String;)Ljava/lang/Object;')(this.activity,'input_method');
@@ -28,15 +28,15 @@ export class Adapter extends AndroidWebViewAdapter {
     try { Java.type('android/view/inputmethod/InputMethodManager').method('hideSoftInputFromWindow','(Landroid/os/IBinder;I)Z')(manager,token,0); }
     finally { Java.release(token); Java.release(manager); }
   }
-  isLocalAddress(host) { return Discovery.staticMethod('isLocalAddress','(Ljava/lang/String;)Z')(host); }
-  resolve(id, host) { Discovery.method('resolve','(Ljava/lang/String;Ljava/lang/String;)V')(this.discovery,id,host); }
-  events() { return this.discovery ? JSON.parse(Discovery.method('drain','()Ljava/lang/String;')(this.discovery)) : []; }
+  isLocalAddress(host) { return isLocalAddress(host); }
+  resolve(id, host) { this.discovery?.resolve(id, host); }
+  events() { return this.discovery ? this.discovery.drain() : []; }
   back() { this.app.send({back:true}); return true; }
   pause() { this.app.send({paused:true}); }
   close() {
     if (this.disposed) return;
     this.app.network?.shutdown();
-    if (this.discovery) { Discovery.method('close','()V')(this.discovery); Java.release(this.discovery); this.discovery=null; }
+    if (this.discovery) { this.discovery.close(); this.discovery = null; }
     super.close();
   }
 }

@@ -30,7 +30,7 @@ Relay discovers computers on your local network and checks online Tailscale peer
 - **Listen while you work locally.** With **Play audio** enabled on an Apple High Performance or supported native RDP session, remote sound can continue while its video is hidden.
 - **Keep local tools in sight.** Let local always-on-top windows, such as a clock, stay visible over a remote desktop where the window system supports it.
 - **Switch by keyboard.** On supported Linux desktops, assign remotes to virtual workspaces and use your usual workspace shortcuts. [Workspace controls](apps/relay/WORKSPACES.md)
-- **Bring an Android device onto your desktop.** Pair the Relay Remote companion through Android’s Wireless debugging settings to mirror the phone or open a separate Android desktop. Choose **Quit** in Relay Remote to stop sharing. [Relay Remote](apps/relay-host/)
+- **Bring an Android device onto your desktop.** Pair the Relay Remote companion through Android’s Wireless debugging settings to mirror the phone or open a separate Android desktop. Choose **Quit** in Relay Remote to stop sharing. [Relay Remote](apps/relay-remote/)
 
 [Download Relay for Linux, macOS, or Windows](https://nicotine.thingcontrol.com/apps/relay/) · [Development guide](DEVELOPMENT.md) · [Built with Nicotine](https://github.com/timkay/nicotine)
 

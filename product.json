@@ -9,6 +9,6 @@
     "tests/test_relay_qt_rendering.mjs",
     "tests/test_relay_edge_diagnostics.cjs",
     "tests/test_relay_reconnect_windows.cjs",
-    "tests/test_relay_host_sharing.mjs"
+    "tests/test_relay_remote_sharing.mjs"
   ]
 }

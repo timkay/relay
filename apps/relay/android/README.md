@@ -17,7 +17,7 @@ windows are involved. Orientation changes resize the page without recreating the
 Activity or dropping sessions.
 
 `window.js` uses the shared Android WebView adapter, private SharedPreferences,
-and app-owned `HostDiscovery.java`. Android DNS-SD discovers `_rfb._tcp` and
+and pure-JS JNI discovery (`discovery.js`, `dns-worker.js`). Android DNS-SD discovers `_rfb._tcp` and
 `_rdp._tcp`; DNS resolution runs off the UI thread and queues results for Nicotine.
 There is no Android LAN sweep or WS-Discovery yet. Add host accepts an address or
 hostname. Saved credentials are private app data, not included in discovery/UI
@@ -117,5 +117,5 @@ reconnected. Desktop-only Relay work present in the shared development worktree
 was excluded from this Android checkpoint. macOS and Windows were not rebuilt.
 
 The mobile controller, page and network transport now live in `../mobile/`,
-shared with iOS. Android retains `window.js`, `HostDiscovery.java`, its manifest
+shared with iOS. Android retains `window.js`, `discovery.js`, `dns-worker.js`, its manifest
 and compatibility entry modules. Existing touch gestures and styling are retained.

@@ -82,13 +82,13 @@
           if (!endpoints.has(key)) endpoints.set(key, record);
         }
         for (const record of [...endpoints.values()].sort((left, right) => left.port - right.port)) {
-          const relayHost = record.profile === 'relay-android';
-          const endpointName = relayHost ? record.instance.slice(0, -(record.service.length + 1))
+          const relayRemote = record.profile === 'relay-android';
+          const endpointName = relayRemote ? record.instance.slice(0, -(record.service.length + 1))
             : displayName || record.instance.slice(0, -(record.service.length + 1));
           this.found?.({id: record.instance.toLowerCase(), discovered: this.presence,
             name: endpointName,
             hostname: machine.hostname, address, host: this.presence ? machine.hostname : address || machine.hostname,
-            port: record.port, protocol: record.protocol, backend: relayHost || record.connection === 'apple' ? 'apple' : undefined, discovery: this.presence ? {...discovery, displayName:endpointName} : undefined});
+            port: record.port, protocol: record.protocol, backend: relayRemote || record.connection === 'apple' ? 'apple' : undefined, discovery: this.presence ? {...discovery, displayName:endpointName} : undefined});
         }
         if (this.presence && !endpoints.size) {
           this.found?.({id: host, discovered: true,

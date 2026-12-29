@@ -1,6 +1,6 @@
 # Android host feasibility probes
 
-These are diagnostics, not a shipping Android Relay host or framework component.
+These diagnostics are excluded from Relay Remote and the Nicotine framework.
 No changes to Nicotine's runtime or platform host are needed to run them.
 
 - `MediaCapabilities.java` checks built-in codec startup and encodes synthetic
