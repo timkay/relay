@@ -1,5 +1,5 @@
 import '../remote/apple/audio-timing.js';
-import { ReceiveTimestamp } from '../../../js/nicotine/lan/receive-timestamp-linux.js';
+import { ReceiveTimestamp } from '../../../js/nicotine/lan/receive-timestamp.js';
 
 const batchTarget = 24 * 1024;
 const datagramCapacity = 65536;
@@ -41,7 +41,7 @@ export class MediaSocket {
     } catch (error) { this.close(); throw error; }
   }
   setPerformanceLogging(enabled) {
-    if (!this.timing || this.network.platform !== 'linux') return;
+    if (!this.timing || !ReceiveTimestamp) return;
     try {
       if (enabled && !this.timestamp) this.timestamp = new ReceiveTimestamp(this.network, this.socket);
       if (!enabled && this.timestamp) { this.timestamp.close(); this.timestamp = null; }
