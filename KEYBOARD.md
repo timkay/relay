@@ -4,6 +4,11 @@
 
 **Return to the local desktop** with **Ctrl+Shift+Esc** (⌃⇧Esc on Mac). In workspace mode, this returns to workspace 1. In a cropped view, it closes the crop.
 
+In a windowed **Native RDP** session from a Mac to a Unix desktop, you can
+use Caps Lock as Control if you already remapped it in macOS. Ordinary Caps
+Lock still works. Relay sends Control for a shortcut even when WebKit reports
+it only as a modifier on the letter. Command still sends Super.
+
 ## Copy and paste
 
 Find the destination in the first column. The other columns show the keys to press on the keyboard in front of you.

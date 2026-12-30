@@ -32,22 +32,47 @@
       this.client = client;
       this.escape = escape;
       this.pressed = new Map();
+      this.commandLetters = new Set();
     }
-    event(event) {
+    event(event, value = symbol(event)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (event.type === 'keypress') return;
       if (event.key === 'Escape' && event.ctrlKey && event.shiftKey) {
         this.release(); this.escape(); return;
       }
+      const code = event.code || event.key, down = event.type === 'keydown';
+      if (this.macUnixRdp) {
+        if (/^Key[A-Z]$/.test(code)) {
+          if ((!down || event.repeat) && !this.pressed.has(code)) return;
+          if (down && event.metaKey && !this.pressed.has(code)) this.commandLetters.add(code);
+          if (!down) this.commandLetters.delete(code);
+        }
+        // A remapped key can supply ctrlKey without a separate Control event.
+        // Keep the synthetic modifier scoped to the observed shortcut.
+        const held = [...this.pressed.values()];
+        if (down && event.ctrlKey && !held.includes(0xffe3) && !held.includes(0xffe4) &&
+            value !== 0xffe3 && value !== 0xffe4)
+          this.native({code:'inferred-control',symbol:0xffe3,down:true});
+        if (this.pressed.has('inferred-control') && down && !event.ctrlKey)
+          this.native({code:'inferred-control',symbol:0xffe3,down:false});
+        // WebKit may omit the letter key-up under Command. End the shortcut
+        // before Super comes up so the remote cannot repeat an unmodified key.
+        if (!down && (value === 0xffeb || value === 0xffec) && !event.metaKey) {
+          for (const letter of this.commandLetters)
+            this.native({code:letter, symbol:0, down:false});
+          this.commandLetters.clear();
+        }
+      }
       // Windowed Mac viewers receive WebKit's composed Option character (e.g. ∫).
       // RDP needs the letter scan code alongside the separately sent Alt key.
-      let value = symbol(event);
       if (this.rdpOptionLetters && event.altKey && /^Key[A-Z]$/.test(event.code) &&
           (value > 127 || event.key === 'Dead')) {
         value = event.code[3].toLowerCase().charCodeAt(0);
       }
-      this.native({code: event.code || event.key, symbol:value, down:event.type === 'keydown'});
+      this.native({code, symbol:value, down});
+      if (!down && this.pressed.has('inferred-control'))
+        this.native({code:'inferred-control',symbol:0xffe3,down:false});
     }
     native(event) {
       const client = this.client();
@@ -80,6 +105,7 @@
     release() {
       this.client()?.release();
       this.pressed.clear();
+      this.commandLetters.clear();
     }
   };
 })();

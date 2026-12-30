@@ -1,3 +1,9 @@
+# Relay 0.1.623 for macOS
+
+In windowed Native RDP sessions to Unix desktops, Relay recognizes Caps Lock
+remapped to Control. It also releases shortcut letters before Command when
+WebKit omits a key release, preventing stray repeated letters.
+
 # Relay 0.1.622
 
 Linux packages include the Qt viewer resources and owner process. Other

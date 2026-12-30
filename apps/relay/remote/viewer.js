@@ -215,7 +215,11 @@
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
     const code = event.code || event.key;
-    const value = native ? event.symbol || heldKeys.get(code) || 0 : window.RelayKeyboard.keysym(event);
+    let value = native ? event.symbol || heldKeys.get(code) || 0 : window.RelayKeyboard.keysym(event);
+    // WebKit can retain the physical Caps Lock code after a macOS remap.
+    if (!native && keyboard.macUnixRdp && code === 'CapsLock' &&
+        (event.key === 'Control' || heldKeys.get(code) === 0xffe3 ||
+         (event.ctrlKey && ![...heldKeys.values()].some(k => k === 0xffe3 || k === 0xffe4)))) value = 0xffe3;
     const down = native ? event.down : event.type === 'keydown';
     const shift = value === 0xffe1 || value === 0xffe2;
     if (taps && !shift) resetEdgePass();
@@ -277,7 +281,7 @@
       return;
     }
     flushModifiers();
-    if (native) keyboard.native(event); else keyboard.event(event);
+    if (native) keyboard.native(event); else keyboard.event(event, value);
   }
   const cropMenu = document.getElementById('crop-menu'), cropMenuButton = document.getElementById('crop-menu-button');
   function armCrop() {
@@ -804,7 +808,10 @@
     if (message.init) {
       nativeInputSync = message.init.nativeInputSync === true;
       keyboard.rdpOptionLetters = false;
+      keyboard.macUnixRdp = false;
     }
+    if (typeof message.macUnixRdp === 'boolean' && computer?.backend === 'rdp')
+      keyboard.macUnixRdp = message.macUnixRdp;
     if (typeof message.rdpOptionLetters === 'boolean' && computer?.backend === 'rdp')
       keyboard.rdpOptionLetters = message.rdpOptionLetters;
     if (message.displaySize) {

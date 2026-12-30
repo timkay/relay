@@ -87,7 +87,7 @@ export class JavascriptRdp {
       // RDP General Capability Set. Keep Mac and unidentified servers unchanged.
       const windows = 1, unix = 4;
       const optionLetters = event.osMajorType === windows || event.osMajorType === unix;
-      this.network.app.viewers?.get(this.computer.id)?.send({rdpOptionLetters:optionLetters});
+      this.network.app.viewers?.get(this.computer.id)?.send({rdpOptionLetters:optionLetters, macUnixRdp:event.osMajorType === unix});
     }
     if (event.stage === 'demand-active') {
       if (this.viewer) {

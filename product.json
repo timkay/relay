@@ -9,6 +9,9 @@
     "tests/test_relay_qt_rendering.mjs",
     "tests/test_relay_edge_diagnostics.cjs",
     "tests/test_relay_reconnect_windows.cjs",
+    "tests/test_relay_mac_modifiers.mjs",
+    "tests/test_relay_option_letters.cjs",
+    "tests/test_relay_rdp_disconnect.mjs",
     "tests/test_relay_remote_sharing.mjs"
   ]
 }
