@@ -156,6 +156,11 @@ class RdpConnection {
       this.tcp.removeListener('data',receive);
       waitingFor = 'the TLS handshake';
       this.secure = tls.connect({socket:this.tcp,rejectUnauthorized:false,minVersion:'TLSv1.2'});
+      this.secure.on('drain', () => this.guarded(() => {
+        this.session?.dynamic?.wire.drain();
+        this.session?.soundWire?.drain();
+        this.session?.clipboardWire?.drain();
+      }));
       this.secure.on('error',error => this.fail(error, true));
       this.secure.on('end',() => this.fail(Error('RDP server closed the connection'), true));
       this.secure.on('secureConnect',() => this.guarded(() => {

@@ -119,7 +119,7 @@ The timer applies separately to each connected computer. Reconnecting or restart
 
 ## Seamless interaction
 
-- **Copy and paste across machines.** Enable **Share clipboard** in **Settings → Relay**. Copy text locally, enter the remote, and paste. Copy back the same way. Supported connections also transfer images. The active remote handles clipboard exchange.
+- **Copy and paste across machines.** Enable **Share clipboard** in **Settings → Relay**. Copy text locally, enter the remote, and paste. Copy back the same way. With Native RDP you can also paste a local image into a remote application that accepts bitmaps. Transparency is lost. Image transfer back from the remote is unavailable with Native RDP. The active remote handles clipboard exchange.
 - **Keep sound playing.** Choose **Play audio** for Apple High Performance or a supported Native RDP connection. Minimize the viewer to keep listening while Relay pauses unnecessary video work.
 - **Keep a local tool visible.** Enable **Show local always-on-top apps over remote desktops** where supported. A local clock or monitoring window can stay visible as you switch.
 - **Use desktop shortcuts.** On supported Linux desktops, turn on **Use workspaces**. Relay puts the local desktop on workspace 1 and assigns remotes to other workspaces. Your usual workspace shortcuts take over from the screen edges. [Workspace controls](apps/relay/WORKSPACES.md)

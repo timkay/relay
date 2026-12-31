@@ -2,7 +2,7 @@
 // Auto uses this order; explicit selections never silently choose another path.
 export function rdpOptions(support, linux) {
   const native = {implementation:'JavaScript', available:support.javascript === true,
-    description:'Native RDP: JavaScript bitmap and Progressive decoding; dynamic resolution, text clipboard and PCM audio.'};
+    description:'Native RDP: JavaScript bitmap and Progressive decoding; dynamic resolution, text and outgoing image clipboard and PCM audio.'};
   const free = {implementation:'FreeRDP', available:support.available === true,
     description:'Installed FreeRDP decodes the negotiated graphics in its worker and sends pixels to the viewer.'};
   const nativeReason = 'Native RDP is unavailable on this operating system';

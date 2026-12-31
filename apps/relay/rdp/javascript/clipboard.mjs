@@ -1,9 +1,10 @@
-// MS-RDPECLIP text-only cliprdr channel. No file, image or HTML formats.
+// MS-RDPECLIP cliprdr channel. Unicode text and outgoing CF_DIB bitmaps.
 import {clipboardBytes, MAX_CLIPBOARD_BYTES} from '../clipboard.js';
 import {utf16, uint32} from './ntlm.mjs';
 
 export const CLIPBOARD_CHANNEL_LIMIT = (MAX_CLIPBOARD_BYTES + 1) * 2 + 8;
-const UNICODE_TEXT = 13;
+export const CLIPBOARD_SEND_LIMIT = globalThis.NicotineClipboardImage.MAX_BYTES + 40 + 8;
+const UNICODE_TEXT = 13, DIB = 8;
 function validText(text) {
   if (!clipboardBytes(text)) return false;
   for (const character of text) {
@@ -48,7 +49,7 @@ export class JavascriptRdpClipboard {
       case 2: this.formats(body); break;
       case 3:
         if (body.length || !(flags & 3)) throw Error('Invalid RDP clipboard format response');
-        this.status(flags & 1 ? 'remote accepted text formats' : 'remote rejected text formats');
+        this.status(flags & 1 ? 'remote accepted clipboard formats' : 'remote rejected clipboard formats');
         break;
       case 4:
         if (body.length !== 4) throw Error('Invalid RDP clipboard data request');
@@ -80,6 +81,14 @@ export class JavascriptRdpClipboard {
     if (!validText(text)) return false;
     text = text.replace(/\r\n/g, '\n');
     if (text.replace(/\n/g, '\r\n').length > MAX_CLIPBOARD_BYTES) return false;
+    return this.setContent(text, null);
+  }
+  setImage(image) {
+    if (image?.format || !globalThis.NicotineClipboardImage.valid(image)) return false;
+    return this.setContent(null, image);
+  }
+  setContent(text, image) {
+    this.image = image;
     this.text = text;
     this.revision++;
     this.remoteUnicode = false;
@@ -88,8 +97,8 @@ export class JavascriptRdpClipboard {
   }
   announce() {
     // An empty initial list does not claim ownership of an empty text value.
-    const formats = new Uint8Array(this.text === null ? 0 : this.longNames ? 6 : 36);
-    if (formats.length) new DataView(formats.buffer).setUint32(0, UNICODE_TEXT, true);
+    const formats = new Uint8Array(this.text === null && !this.image ? 0 : this.longNames ? 6 : 36);
+    if (formats.length) new DataView(formats.buffer).setUint32(0, this.image ? DIB : UNICODE_TEXT, true);
     this.message(2, 0, formats);
   }
   formats(bytes) {
@@ -114,6 +123,7 @@ export class JavascriptRdpClipboard {
     }
     this.revision++;
     this.text = null;
+    this.image = null;
     this.remoteUnicode = unicode;
     this.message(3, 1);
     this.requestRemote();
@@ -126,6 +136,11 @@ export class JavascriptRdpClipboard {
     this.message(4, 0, uint32(UNICODE_TEXT));
   }
   request(format) {
+    if (format === DIB && this.image) {
+      this.message(5, 1, globalThis.NicotineClipboardImage.dib(this.image));
+      this.status('bitmap sent to clipboard channel');
+      return;
+    }
     if (format !== UNICODE_TEXT || this.text === null) { this.message(5, 2); return; }
     this.message(5, 1, utf16(this.text.replace(/\n/g, '\r\n') + '\0'));
     this.status('text delivered to remote');

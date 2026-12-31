@@ -3,7 +3,7 @@ import './clipboard-transfer.js';
 import '../../../js/nicotine/clipboard/image.js';
 import '../../../js/nicotine/clipboard/encoded-image.js';
 
-// Only the foreground remote shares text. Background sessions neither replace
+// Only the foreground remote shares clipboard content. Background sessions neither replace
 // the local clipboard nor receive text copied while another remote is active.
 export class ClipboardSharing {
   constructor(app, clipboard = null) {
@@ -72,7 +72,7 @@ export class ClipboardSharing {
     this.status = 'reading local clipboard';
     try {
       const backend = viewer.computer?.backend;
-      const images = backend === 'apple' || backend === 'rdp' && viewer.computer.encodings?.rdp !== 'JavaScript';
+      const images = backend === 'apple' || backend === 'rdp';
       const read = images && this.backend().readContent ? 'readContent' : 'read';
       this.backend()[read]((error, text) => {
         this.pending = false;

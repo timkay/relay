@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {JavascriptRdpClipboard, CLIPBOARD_CHANNEL_LIMIT, CLIPBOARD_SEND_LIMIT} from '../apps/relay/rdp/javascript/clipboard.mjs';
+import {VirtualChannel} from '../apps/relay/rdp/javascript/virtual-channel.mjs';
+import {JavascriptRdpViewer} from '../apps/relay/rdp/javascript/viewer.mjs';
+
+const helper = globalThis.NicotineClipboardImage;
+const [, , path, w, h] = process.argv;
+const width = Number(w || 800), height = Number(h || 700);
+const pixels = path ? readFileSync(path) : Buffer.alloc(width * height * 4, 255);
+if (!path) pixels.set([23, 75, 129, 255]);
+const image = helper.image(width, height, pixels);
+const messages = [];
+const peer = new VirtualChannel(null, bytes => messages.push(bytes), CLIPBOARD_SEND_LIMIT, true);
+let fragments = 0;
+const wire = new VirtualChannel(bytes => {
+  peer.receive(bytes);
+  return ++fragments % 11 !== 0;
+}, null, CLIPBOARD_CHANNEL_LIMIT, true, CLIPBOARD_SEND_LIMIT);
+const clipboard = new JavascriptRdpClipboard(bytes => wire.write(bytes));
+clipboard.receive(Uint8Array.of(1,0,0,0,0,0,0,0));
+const viewer = new JavascriptRdpViewer({width:2,height:2,clipboard}, () => {}, () => true, true);
+viewer.receive(Buffer.from('RFB 003.008\n'));
+viewer.receive(Uint8Array.of(1));
+viewer.receive(Uint8Array.of(1));
+for (let offset = 0; offset < pixels.length; offset += 65536)
+  viewer.receive(globalThis.RelayClipboardPackets.packet(image, pixels, offset));
+assert.equal(messages.at(-1)[8], 8);
+const request = Uint8Array.of(4,0,0,0,4,0,0,0,8,0,0,0);
+clipboard.receive(request);
+assert(wire.blocked);
+clipboard.setText('next copy');
+while (wire.blocked) wire.drain();
+const result = messages.at(-2);
+assert.equal(result[0], 5);
+assert.equal(result[2], 1);
+const decoded = helper.decode(helper.fromDib(result.subarray(8)));
+for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+assert(Buffer.from(decoded).equals(pixels));
+assert.equal(messages.at(-1)[8], 13);
+clipboard.receive(request);
+assert.equal(messages.at(-1)[2], 2);
+console.log('Passed opaque bitmap transfer, TLS pauses, queued text and stale request', width, height);

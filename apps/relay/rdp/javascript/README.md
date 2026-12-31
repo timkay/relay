@@ -99,7 +99,7 @@ node --experimental-default-type=module tests/test_relay_js_rdp_viewer.mjs
 ```
 
 Keyboard, remote cursor shapes, pointer events, and desktop reactivation/resizing
-and bidirectional Unicode text clipboard are implemented. Image/file clipboard,
+and bidirectional Unicode text clipboard are implemented. Outgoing bitmap clipboard is supported. Incoming images, files,
 advanced graphics codecs and full keyboard-layout parity remain unfinished.
 
 Auto prefers this JavaScript client; explicit FreeRDP selections remain unchanged.
@@ -146,11 +146,13 @@ The TLS reader pauses TCP when its per-turn batch fills so that small
 records do not overflow the encrypted input buffer. Connection failures
 include the RDP stage in the log's `transport` field.
 
-## Text clipboard and session errors
+## Clipboard and session errors
 
-`clipboard.mjs` implements MS-RDPECLIP CF_UNICODETEXT over the bounded
+`clipboard.mjs` implements bidirectional MS-RDPECLIP CF_UNICODETEXT and outgoing CF_DIB over the bounded
 `virtual-channel.mjs` reassembler. `session.mjs` requests both `drdynvc` and
-`cliprdr`, retaining dynamic desktop resizing while adding text transfer.
+`cliprdr`, retaining dynamic desktop resizing while sharing clipboard data. Only the foreground viewer advertises a copied bitmap.
+Pixels are converted on request to opaque 32-bit DIB (32 MiB pixel limit).
+Clipboard fragments pause when TLS is full and resume in order on drain.
 Clipboard responses are serialized across ownership changes; stale replies
 cannot replace a newer copy. Clipboard packets never interrupt a partially
 written graphics packet. The existing active-viewer clipboard coordinator

@@ -10,7 +10,7 @@ import {DisplayControl} from './display-control.mjs';
 import {DynamicChannels} from './dynamic-channels.mjs';
 import {GraphicsPipeline} from './graphics-pipeline.mjs';
 import {bitmapUpdate} from './bitmap.mjs';
-import {JavascriptRdpClipboard, CLIPBOARD_CHANNEL_LIMIT} from './clipboard.mjs';
+import {JavascriptRdpClipboard, CLIPBOARD_CHANNEL_LIMIT, CLIPBOARD_SEND_LIMIT} from './clipboard.mjs';
 import {AudioOutput} from './audio.mjs';
 import {VirtualChannel} from './virtual-channel.mjs';
 import {parseServerRedirection} from './redirection.mjs';
@@ -199,7 +199,7 @@ export class RdpSession {
         this.sound.open(bytes => this.soundWire.write(bytes));
       }
       this.clipboardWire = new VirtualChannel(bytes => this.send(bytes, this.clipboardChannel),
-        bytes => this.clipboard.receive(bytes), CLIPBOARD_CHANNEL_LIMIT, true);
+        bytes => this.clipboard.receive(bytes), CLIPBOARD_CHANNEL_LIMIT, true, CLIPBOARD_SEND_LIMIT);
       this.clipboard = new JavascriptRdpClipboard(bytes => this.clipboardWire.write(bytes),
         text => this.event({stage:'clipboard',text}),
         detail => this.event({stage:'clipboard-status',detail}));
@@ -257,7 +257,7 @@ export class RdpSession {
   }
   join() { this.write(transport(concatenate(new Uint8Array([0x38]),uint16(this.user - 1001,false),uint16(this.joins[0],false)))); }
   send(bytes, channel = this.channel) {
-    this.write(transport(concatenate(new Uint8Array([0x64]),uint16(this.user - 1001,false),uint16(channel,false),new Uint8Array([0x70]),length(bytes.length),bytes)));
+    return this.write(transport(concatenate(new Uint8Array([0x64]),uint16(this.user - 1001,false),uint16(channel,false),new Uint8Array([0x70]),length(bytes.length),bytes)));
   }
   clientInfo() {
     const domain = utf16(this.domain), user = utf16(this.username), zero = new Uint8Array(2);
