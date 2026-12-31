@@ -77,7 +77,10 @@ export class JavascriptRdp {
       this.network.app.logProtocol?.(this.computer,{event:'rdp-login-attempt',reason:event.provider});
     }
     if (event.stage === 'graphics-negotiation') {
-      this.network.app.logProtocol?.(this.computer,{event:'rdp-graphics-negotiation',reason:event.detail});
+      if (event.firstFrame) this.network.app.logProtocol?.(this.computer, {
+        event:'rdp-first-frame-timeout', reason:event.detail + ' ' + JSON.stringify(event.firstFrame),
+      });
+      else this.network.app.logProtocol?.(this.computer,{event:'rdp-graphics-negotiation',reason:event.detail});
     }
     if (['authenticated','mcs-connected','channels-joined','license-accepted','server-redirection','graphics-pipeline','graphics-presented'].includes(event.stage)) {
       this.network.app.logProtocol?.(this.computer,{event:'rdp-' + event.stage,

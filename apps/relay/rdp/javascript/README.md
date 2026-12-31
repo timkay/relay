@@ -46,8 +46,13 @@ The initial connection retains the Windows bitmap path. A server that rejects
 graphics activation can cause one reconnect advertising MS-RDPEGFX v8: this is
 limited to a UNIX server's activation rejection, or a server that licenses the
 session then sends Deactivate All before supplying Demand Active. Explicit
-authentication, certificate, logoff and post-activation failures do not select a
-different graphics protocol. Silence or a timeout alone never selects it.
+authentication, certificate and logoff failures never trigger graphics fallback.
+
+After completed activation and confirmed H.264 negotiation, a first-image
+timeout can trigger one fresh connection offering only Progressive on GFX.
+The retry retains the endpoint and certificate pin. It is disabled for
+redirected sessions, partial channel messages, extended transfers and sessions
+that have delivered pixels. The first timeout snapshot remains in the basic log.
 
 `dynamic-channels.mjs` multiplexes DisplayControl and Graphics on `drdynvc`.
 `graphics-pipeline.mjs` handles GNOME's surface creation, output mapping, reset,

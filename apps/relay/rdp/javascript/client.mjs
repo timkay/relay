@@ -25,6 +25,19 @@ export class JavascriptRdpClient {
     if (!this.options.certificateProbe) this.options.event({stage:'login-attempt',provider:this.login.account.provider});
     this.connection = new RdpConnection({...this.options,username:this.login.account.username,event:event => {
       if (this.closed) return;
+      // Some mirrored desktops negotiate AVC but never send the first image.
+      // Keep GFX for GNOME and offer only Progressive on the fresh connection.
+      const timeout = event.error?.firstFrame;
+      if (event.stage === 'error' && timeout?.activationComplete && timeout.pipeline?.startsWith('H.264') &&
+          !timeout.pendingGraphicsBytes && !timeout.partialChannel && !timeout.extensions &&
+          this.options.avc420 && !this.receivedDesktop && !this.options.redirection) {
+        this.options.avc420 = false;
+        this.options.avc444 = false;
+        this.options.event({stage:'graphics-negotiation', firstFrame:timeout,
+          detail:'No first image after AVC negotiation. Retrying once with Progressive graphics.'});
+        this.reopen();
+        return;
+      }
       if (event.stage === 'error' && event.error.graphicsCodecUnsupported === true &&
           (this.options.avc420 === true || this.options.avc444 === true) && !this.receivedDesktop && !this.options.redirection) {
         // Only codec negotiation can take this path. Authentication and pin
@@ -147,6 +160,7 @@ class RdpConnection {
           elapsedMs:Date.now() - this.activationTime, extensions, width, height,
           activationComplete:!!activationComplete, pipeline:this.pipeline || 'unconfirmed',
           surfaces:graphics?.surfaces.size || 0, pendingGraphicsBytes:received || 0,
+          partialChannel:!!this.session.dynamic.wire.pending,
           previousPendingBytes:progress, completeGraphicsBytes:graphics?.graphicsBytes || 0,
         };
       }

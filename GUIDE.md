@@ -198,6 +198,8 @@ Desktop Relay keeps basic startup and error records. Detailed logging defaults o
 
 For a missing window after reconnect, select **Connections** and **Windows** as shown. For video or audio, select **Media**. For keyboard and pointer issues, select **Input**. Reproduce the problem after enabling the categories, then restore your previous settings.
 
+If H.264 negotiation succeeds but no image arrives, Native RDP can retry once with Progressive graphics. This leaves the remote display settings unchanged.
+
 A first-image timeout records elapsed time, activation state, desktop size, graphics negotiation, surface count, and byte counts in the basic error log. Complete graphics messages include setup commands. Pending bytes measure an incomplete graphics message. A zero count alone cannot establish whether the server sent pixels.
 
 Choose **Open log…** from the main menu to inspect the results. Pause and filter the display to locate the relevant event. **Copy** includes the entire retained log, including entries hidden by the filter. Review the text before sharing it.
