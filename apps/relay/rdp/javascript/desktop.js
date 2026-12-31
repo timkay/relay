@@ -161,7 +161,8 @@ export class JavascriptRdp {
     if (this.closed) return;
     this.network.app.logProtocol?.(this.computer, {
       event:retryable ? 'rdp-transport-error' : 'rdp-protocol-error',
-      reason:error.message, transport:this.client?.session?.stage || 'setup',
+      reason:error.firstFrame ? error.message + ' ' + JSON.stringify(error.firstFrame) : error.message,
+      transport:this.client?.session?.stage || 'setup',
     });
     if (retryable) this.network.app.tailscale?.failed(this.computer.id, this.computer.host, this.computer.port);
     const detail = this.computer.host + ':' + this.computer.port + ': ' + error.message;

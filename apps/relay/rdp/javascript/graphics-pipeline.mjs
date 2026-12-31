@@ -33,6 +33,7 @@ function unsupportedCodec(codec) {
 // displaying corrupt pixels. Legacy rendering is unaffected without GFX.
 export class GraphicsPipeline {
   constructor(channels,event,{decodeBitmaps = true, avc420 = false, avc444 = false} = {}) {
+    this.graphicsBytes = 0;
     this.avc420 = avc420 === true;
     this.avc444 = avc444 === true && this.avc420;
     this.decodeBitmaps = decodeBitmaps;
@@ -87,6 +88,7 @@ export class GraphicsPipeline {
     this.event({stage:'bitmap',rectangles});
   }
   receive(compressed) {
+    this.graphicsBytes += compressed.length;
     const bytes = this.decoder.decode(compressed);
     const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     for (let at = 0; at < bytes.length;) {

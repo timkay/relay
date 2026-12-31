@@ -111,6 +111,7 @@ class RdpConnection {
         selectedProtocol:redirection ? 4 : 2,requestedProtocols,redirectedSessionId:redirection?.sessionId,
         write:data => this.secure.write(data),event:value => {
           if (this.closed) return;
+          if (this.timer !== undefined && value.stage === 'graphics-pipeline') this.pipeline = value.codec;
           if (this.timer !== undefined && desktopFrame(value)) {
             this.clearTimer(this.timer);
             this.timer = undefined;
@@ -118,6 +119,7 @@ class RdpConnection {
             // A large first image over a tunnel gets a full interval after login.
             // Later resize notifications must never renew this deadline.
             this.activated = true;
+            this.activationTime = Date.now();
             waitingFor = 'the first desktop image';
             this.clearTimer(this.timer);
             this.timer = setTimer(timedOut, timeout);
@@ -138,7 +140,17 @@ class RdpConnection {
         this.timer = setTimer(timedOut, timeout);
         return;
       }
-      this.fail(Error('RDP timed out waiting for ' + waitingFor), true);
+      const error = Error('RDP timed out waiting for ' + waitingFor);
+      if (this.activated) {
+        const {graphics, width, height, activationComplete} = this.session;
+        error.firstFrame = {
+          elapsedMs:Date.now() - this.activationTime, extensions, width, height,
+          activationComplete:!!activationComplete, pipeline:this.pipeline || 'unconfirmed',
+          surfaces:graphics?.surfaces.size || 0, pendingGraphicsBytes:received || 0,
+          previousPendingBytes:progress, completeGraphicsBytes:graphics?.graphicsBytes || 0,
+        };
+      }
+      this.fail(error, true);
     };
     this.timer = setTimer(timedOut, timeout);
     this.tcp = net.connect({host,port});
