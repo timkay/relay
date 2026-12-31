@@ -66,7 +66,13 @@ function decodeRle16(bytes, width, height) {
       const color = word();
       while (count--) emit(color);
     } else if (kind === 4) {
-      while (count--) emit(word());
+      // Literal runs are contiguous little-endian words. The output limit
+      // was checked above. Validate the entire input before copying.
+      const end = source + count * 2;
+      if (end > bytes.length) throw Error('Truncated RDP bitmap run');
+      for (let i = source; i < end; i += 2)
+        pixels[destination++] = bytes[i] | (bytes[i + 1] << 8);
+      source = end;
     } else if (kind === 14) {
       const first = word(), second = word();
       while (count--) { emit(first); emit(second); }

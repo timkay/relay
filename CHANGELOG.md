@@ -1,3 +1,9 @@
+# Relay 0.1.624
+
+RDP bitmap updates validate each literal RGB565 run once before decoding.
+On Silvy, median synthetic 4K decode time fell from 77 to 54 ms. This
+measurement excludes the network and does not cover H.264 sessions.
+
 # Relay 0.1.623 for macOS
 
 In windowed Native RDP sessions to Unix desktops, Relay recognizes Caps Lock
