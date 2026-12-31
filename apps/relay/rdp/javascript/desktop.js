@@ -84,7 +84,7 @@ export class JavascriptRdp {
     }
     if (['authenticated','mcs-connected','channels-joined','license-accepted','server-redirection','graphics-pipeline','graphics-presented'].includes(event.stage)) {
       this.network.app.logProtocol?.(this.computer,{event:'rdp-' + event.stage,
-        reason:event.detail || event.codec || event.stage});
+        reason:event.stage === 'graphics-pipeline' ? 'Capabilities: ' + event.codec : event.detail || event.codec || event.stage});
     }
     if (event.stage === 'server-capabilities' && nicotine.platform === 'macos') {
       // RDP General Capability Set. Keep Mac and unidentified servers unchanged.
@@ -129,6 +129,9 @@ export class JavascriptRdp {
     } else if (event.stage === 'clipboard-status') {
       this.network.app.logProtocol?.(this.computer, {event:'rdp-clipboard',reason:event.detail});
     } else if (event.stage === 'graphics' || event.stage === 'bitmap') {
+      if (event.firstImage) this.network.app.logProtocol?.(this.computer, {
+        event:'rdp-first-image', encoding:event.firstImage.encoding, reason:JSON.stringify(event.firstImage),
+      });
       if (this.graphics) this.graphics.receive(event);
       else this.deliverGraphics(event);
     }

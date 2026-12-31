@@ -25,16 +25,16 @@ export class JavascriptRdpClient {
     if (!this.options.certificateProbe) this.options.event({stage:'login-attempt',provider:this.login.account.provider});
     this.connection = new RdpConnection({...this.options,username:this.login.account.username,event:event => {
       if (this.closed) return;
-      // Some mirrored desktops negotiate AVC but never send the first image.
+      // AVC capability support does not tell us what the server will encode.
       // Keep GFX for GNOME and offer only Progressive on the fresh connection.
       const timeout = event.error?.firstFrame;
-      if (event.stage === 'error' && timeout?.activationComplete && timeout.pipeline?.startsWith('H.264') &&
+      if (event.stage === 'error' && timeout?.activationComplete && timeout.capabilities?.startsWith('H.264') &&
           !timeout.pendingGraphicsBytes && !timeout.partialChannel && !timeout.extensions &&
           this.options.avc420 && !this.receivedDesktop && !this.options.redirection) {
         this.options.avc420 = false;
         this.options.avc444 = false;
         this.options.event({stage:'graphics-negotiation', firstFrame:timeout,
-          detail:'No first image after AVC negotiation. Retrying once with Progressive graphics.'});
+          detail:'No first image with AVC capabilities enabled. Retrying once with Progressive graphics.'});
         this.reopen();
         return;
       }
@@ -124,8 +124,13 @@ class RdpConnection {
         selectedProtocol:redirection ? 4 : 2,requestedProtocols,redirectedSessionId:redirection?.sessionId,
         write:data => this.secure.write(data),event:value => {
           if (this.closed) return;
-          if (this.timer !== undefined && value.stage === 'graphics-pipeline') this.pipeline = value.codec;
+          if (this.timer !== undefined && value.stage === 'graphics-pipeline') this.capabilities = value.codec;
           if (this.timer !== undefined && desktopFrame(value)) {
+            value.firstImage = {
+              capabilities:this.capabilities || 'unconfirmed',
+              encoding:value.stage === 'graphics' ? value.message.type : value.progressive ? 'Progressive' : 'bitmap',
+              elapsedMs:this.activated ? Date.now() - this.activationTime : 0,
+            };
             this.clearTimer(this.timer);
             this.timer = undefined;
           } else if (this.timer !== undefined && value.stage === 'demand-active' && !this.activated) {
@@ -158,7 +163,9 @@ class RdpConnection {
         const {graphics, width, height, activationComplete} = this.session;
         error.firstFrame = {
           elapsedMs:Date.now() - this.activationTime, extensions, width, height,
-          activationComplete:!!activationComplete, pipeline:this.pipeline || 'unconfirmed',
+          activationComplete:!!activationComplete, capabilities:this.capabilities || 'unconfirmed',
+          graphicsChannelOpen:!!graphics?.write, frameStarted:graphics?.frame !== undefined,
+          mappedSurfaces:graphics ? [...graphics.surfaces.values()].filter(surface => surface.output).length : 0,
           surfaces:graphics?.surfaces.size || 0, pendingGraphicsBytes:received || 0,
           partialChannel:!!this.session.dynamic.wire.pending,
           previousPendingBytes:progress, completeGraphicsBytes:graphics?.graphicsBytes || 0,

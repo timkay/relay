@@ -177,7 +177,7 @@ export class Relay extends WebViewWindow {
       : /\b(?:window|viewer|strip|geometry|screen-layout|edge)\b/.test(event) ? 'windows'
       : /\b(?:video|audio|media|frame|framebuffer|keyframe|decoder|encoding|graphics|preview|rate|receiving)\b/.test(event) ? 'media' : 'connections';
     const videoFailure = event === 'apple-video-failure-snapshot' || event === 'qt-viewer-exit-error';
-    const basic = videoFailure || /(?:error|failed|timeout)/.test(event);
+    const basic = videoFailure || event === 'rdp-first-image' || /(?:error|failed|timeout)/.test(event);
     if (!basic && !this.debuggingEnabled?.(category)) return;
     if (!globalThis.RelayDiagnostics.shouldLog(summary?.event)) return;
     const entry = {time: new Date().toISOString(), computer: computer.id, host: computer.host, port: computer.port};
