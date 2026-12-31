@@ -911,7 +911,7 @@
     function connect(computer, password, retry = false) {
       if (!['vnc', 'rdp'].includes(computer.protocol)) return;
       retryPasswords.set(computer.id,password);
-      if (!retry) connectionErrors.delete(computer.id);
+      connectionErrors.delete(computer.id);
       if (current?.id === computer.id) { connectionMode(); connectionFeedback(); }
       if (!retry) unavailableEncodings.delete(computer.id);
       if (discovered && /\.local\.?$/i.test(computer.host)) discovered.query(computer.host.replace(/\.$/, ''), 1);
