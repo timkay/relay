@@ -77,7 +77,8 @@ export class RdpProcess {
         } else if (message.action==='rdp-connected') {
           this.deadline=0;
           const computer = this.network.app.computers.find(item => item.id === this.route.id);
-          if (computer && /^[a-f0-9]{64}$/.test(message.fingerprint || '')) {
+          if (computer?.backend === 'rdp' && computer.serverKey?.fingerprint === message.fingerprint &&
+              /^[a-f0-9]{64}$/.test(message.fingerprint || '')) {
             const serverKey = {host:computer.host,port:computer.port,fingerprint:message.fingerprint};
             computer.serverKey = serverKey;
             computer.identity = {...computer.identity,fingerprint:message.fingerprint};

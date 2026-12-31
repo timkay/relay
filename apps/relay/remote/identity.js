@@ -21,6 +21,23 @@
     if (hostname.length <= 253 && /^[a-z0-9_.-]+\.local$/.test(hostname)) result.hostname = hostname;
     return result;
   }
+  function sameEndpoint(key, host, port) {
+    return key?.host === host && key.port === port;
+  }
+  function rdpKey(computer, host, port) {
+    if (computer?.backend === 'rdp' && sameEndpoint(computer.serverKey, host, port))
+      return computer.serverKey;
+    return computer?.otherRdpKeys?.find(key => sameEndpoint(key, host, port));
+  }
+  function selectEndpoint(computer, host, port, backend) {
+    const next = backend === 'rdp' ? rdpKey(computer, host, port) : undefined;
+    const keys = computer.otherRdpKeys || [];
+    if (computer.backend === 'rdp' && computer.serverKey) keys.push(computer.serverKey);
+    computer.otherRdpKeys = keys.filter(key => !next || !sameEndpoint(key, host, port));
+    if (backend === 'rdp' || computer.backend === 'rdp') computer.serverKey = next;
+    else if (!sameEndpoint(computer.serverKey, host, port)) delete computer.serverKey;
+    Object.assign(computer, {host, port, backend});
+  }
   function historicalKey(computer) {
     // Old layouts may contain identity: {} after a configuration round trip.
     // Keep endpoint-bound historical trust separate from handshake evidence.
@@ -177,5 +194,5 @@
     if (!isConnected(working.id)) return [];
     return computers.filter(item => item.id !== working.id && !isConnected(item.id) && match(item, working));
   }
-  globalThis.RelayComputerIdentity = {macAddress, evidence, match, macConflict, discoveryConflict, discoveryMatch, discoveryEndpointMatch, discoveryDuplicates, certificateDuplicates, applyDiscoveryBackend, moveEndpoint, connected, preservePreferences, stale};
+  globalThis.RelayComputerIdentity = {rdpKey, selectEndpoint, macAddress, evidence, match, macConflict, discoveryConflict, discoveryMatch, discoveryEndpointMatch, discoveryDuplicates, certificateDuplicates, applyDiscoveryBackend, moveEndpoint, connected, preservePreferences, stale};
 })();

@@ -56,6 +56,18 @@ export function computers(value) {
       /^(?:\d{1,3}\.){3}\d{1,3}$/.test(cached.address) && cached.address.split('.').every(part => Number(part) <= 255) &&
       Number.isSafeInteger(cached.time) && cached.time > 0
       ? {host: item.host, address: cached.address, time: cached.time} : undefined;
+    const otherRdpKeys = [];
+    const endpoints = new Set();
+    if (backend === 'rdp') endpoints.add(item.host + ':' + item.port);
+    for (const key of Array.isArray(item.otherRdpKeys) ? item.otherRdpKeys : []) {
+      if (typeof key?.host !== 'string' || !key.host || key.host.length > 253 || /[\s\0]/.test(key.host) ||
+          !Number.isInteger(key.port) || key.port < 1 || key.port > 65535 ||
+          typeof key.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(key.fingerprint)) continue;
+      const endpoint = key.host + ':' + key.port;
+      if (endpoints.has(endpoint)) continue;
+      endpoints.add(endpoint);
+      otherRdpKeys.push({host:key.host, port:key.port, fingerprint:key.fingerprint});
+    }
     const serverKey = item.serverKey?.host === item.host && item.serverKey.port === item.port && /^[a-f0-9]{64}$/.test(item.serverKey.fingerprint || '')
       ? {host: item.host, port: item.port, fingerprint: item.serverKey.fingerprint} : undefined;
     const credentials = item.credentials?.host === item.host && item.credentials.port === item.port && typeof item.credentials.username === 'boolean'
@@ -67,7 +79,7 @@ export function computers(value) {
         nameSource: ['netbios', 'mdns'].includes(item.discovery.nameSource) ? item.discovery.nameSource : undefined,
         sharing: Array.isArray(item.discovery.sharing) ? [...new Set(item.discovery.sharing.filter(protocol => ['vnc', 'rdp'].includes(protocol)))] : []} : undefined;
     const identity = globalThis.RelayComputerIdentity.evidence(item);
-    result.push({identity, audio: item.audio !== false, screens, screenLayout: item.screenLayout !== false, credentials, serverKey, security, discovery, discovered: item.discovered === true, lastAddress, resolution, backend, username, displayScales, windowDisplayModes, nativeResolutions, encodings, id: item.id, name: String(item.name || item.host).slice(0, 100), hostname: typeof item.hostname === 'string' ? item.hostname.slice(0, 253) : item.name || item.host, manualAddress: item.manualAddress === true, host: item.host, port: item.port, protocol: item.protocol, x: item.x, y: item.y});
+    result.push({identity, audio: item.audio !== false, screens, screenLayout: item.screenLayout !== false, credentials, serverKey, otherRdpKeys, security, discovery, discovered: item.discovered === true, lastAddress, resolution, backend, username, displayScales, windowDisplayModes, nativeResolutions, encodings, id: item.id, name: String(item.name || item.host).slice(0, 100), hostname: typeof item.hostname === 'string' ? item.hostname.slice(0, 253) : item.name || item.host, manualAddress: item.manualAddress === true, host: item.host, port: item.port, protocol: item.protocol, x: item.x, y: item.y});
   }
   for (const tile of globalThis.RelayDisplays.tiles(result)) {
     const cell = `${tile.x},${tile.y}`;

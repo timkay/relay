@@ -1144,8 +1144,9 @@
           current.hostname = hostName;
         }
         if (current.host !== hostName || current.protocol === 'none') current.manualAddress = true;
+        globalThis.RelayComputerIdentity.selectEndpoint(current, hostName, port, backend);
         current.protocol = backend === 'rdp' ? 'rdp' : 'vnc';
-        Object.assign(current, {name: isDiscovered(current) ? current.name : name || current.name, host: hostName, port, backend, username, audio, displayScales, encodings}); save(); render();
+        Object.assign(current, {name: isDiscovered(current) ? current.name : name || current.name, username, audio, displayScales, encodings}); save(); render();
       } else {
         current = add({id: 'manual-' + Date.now(), name: name || hostName, hostname: hostName, host: hostName, port, backend, username, audio, displayScales, encodings, protocol: backend === 'rdp' ? 'rdp' : 'vnc', manualAddress: true});
         if (!current) { byId('connection-status').textContent = 'Remove a computer before adding another.'; return null; }
@@ -1342,7 +1343,8 @@
           certificateCheck.checking = false;
           // A new address can belong to an already trusted computer. Match the
           // presented certificate before asking for trust or a password again.
-          if (current?.host === result.host && current.port === result.port &&
+          const savedKey = globalThis.RelayComputerIdentity.rdpKey(current, result.host, result.port);
+          if (!savedKey && current?.backend === 'rdp' && current.host === result.host && current.port === result.port &&
               globalThis.RelayComputerIdentity.certificateDuplicates(computers, current, result.fingerprint).length === 1) {
             current.identity = {...current.identity, fingerprint:result.fingerprint};
             current.serverKey = {host:result.host,port:result.port,fingerprint:result.fingerprint};
@@ -1351,7 +1353,7 @@
               host('remote-password-read', {id:current.id});
             }
           }
-          const key = current?.serverKey;
+          const key = globalThis.RelayComputerIdentity.rdpKey(current, result.host, result.port);
           const trusted = key?.host === result.host && key?.port === result.port && key?.fingerprint === result.fingerprint;
           certificateCheck.untrusted = !!result.fingerprint && !trusted;
           certificateCheck.failed = !result.fingerprint;
@@ -1365,7 +1367,8 @@
         if (message.remoteKeyChanged) { changedKeys.add(message.remoteKeyChanged.id); connectionFeedback(); }
         if (message.remoteKeyAccepted) {
           const computer = computers.find(item => item.id === message.remoteKeyAccepted.id);
-          if (computer) {
+          if (computer && computer.host === message.remoteKeyAccepted.serverKey.host &&
+              computer.port === message.remoteKeyAccepted.serverKey.port) {
             computer.serverKey = message.remoteKeyAccepted.serverKey;
             changedKeys.delete(computer.id); connectionErrors.delete(computer.id);
             if (message.remoteKeyAccepted.probe) {
@@ -1410,7 +1413,8 @@
         }
         if (message.remoteServerKey) {
           const computer = computers.find(item => item.id === message.remoteServerKey.id);
-          if (computer) {
+          if (computer && computer.host === message.remoteServerKey.serverKey.host &&
+              computer.port === message.remoteServerKey.serverKey.port) {
             computer.serverKey = message.remoteServerKey.serverKey; computer.security = message.remoteServerKey.security;
             const session = sessions.get(computer.id);
             if (session) { session.fingerprint = computer.serverKey.fingerprint; connectedIdentity(session); }

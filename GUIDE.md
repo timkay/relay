@@ -99,6 +99,12 @@ Enable screen sharing or remote desktop access on the computer you want to contr
 
 Select **Remember password and connect at startup** to have Relay reconnect when it launches. Relay stores the password locally. If you also want Relay to open when you sign in, enable **Start at login**.
 
+## RDP certificates
+
+On desktop, each tile remembers the accepted certificate for each host and port. Use distinct local ports for different SSH forwards. Switching back restores the certificate for that address. Passwords are saved separately and may need to be entered again.
+
+Before accepting a new or changed certificate, hover over **Accept key** and compare the entire SHA-256 fingerprint with the one shown by the server through a trusted channel. A replacement updates only that address. Removing the tile removes its saved certificates.
+
 ## Connection continuity
 
 **Wake a sleeping computer.** When Relay knows the hardware address and has a usable LAN route, it sends a Wake-on-LAN packet as it starts connecting. The remote computer and its network adapter must support wake and have it enabled. Browsing the list of computers leaves sleeping devices alone.
