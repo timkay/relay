@@ -76,14 +76,7 @@ export class RdpProcess {
           this.network.app.logProtocol(this.route,{event:message.action,reason:message.provider});
         } else if (message.action==='rdp-connected') {
           this.deadline=0;
-          const computer = this.network.app.computers.find(item => item.id === this.route.id);
-          if (computer?.backend === 'rdp' && computer.serverKey?.fingerprint === message.fingerprint &&
-              /^[a-f0-9]{64}$/.test(message.fingerprint || '')) {
-            const serverKey = {host:computer.host,port:computer.port,fingerprint:message.fingerprint};
-            computer.serverKey = serverKey;
-            computer.identity = {...computer.identity,fingerprint:message.fingerprint};
-            this.network.app.notify({remoteServerKey:{id:computer.id,serverKey}});
-          }
+          this.network.rdpAuthenticated(this.route, message.fingerprint);
           if (this.stream.awaitingViewer) this.stream.connected();
           this.network.app.logProtocol(this.route,{event:'rdp-authenticated',transport:'RDP / FreeRDP 3',width:message.size.width,height:message.size.height});
         } else if (message.action==='rdp-display-status') {

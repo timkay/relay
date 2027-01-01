@@ -101,9 +101,9 @@ Select **Remember password and connect at startup** to have Relay reconnect when
 
 ## RDP certificates
 
-On desktop, each tile remembers the accepted certificate for each host and port. Use distinct local ports for different SSH forwards. Switching back restores the certificate for that address. Passwords are saved separately and may need to be entered again.
+On desktop, each tile remembers up to five approved certificates per IP address or hostname across all ports. Every SSH forward on the same loopback address on that tile shares this trust. Use separate tiles for unrelated servers. Passwords are saved separately and may need to be entered again.
 
-Before accepting a new or changed certificate, hover over **Accept key** and compare the entire SHA-256 fingerprint with the one shown by the server through a trusted channel. A replacement updates only that address. Removing the tile removes its saved certificates.
+Before accepting a new or changed certificate, hover over **Accept key** and compare the entire SHA-256 fingerprint with the one shown by the server through a trusted channel. Approving a sixth key removes the least recently used one. Authentication refreshes recency. Checking a certificate or declining it leaves the list unchanged. Removing the tile removes its saved certificates.
 
 ## Connection continuity
 

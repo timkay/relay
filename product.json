@@ -12,6 +12,7 @@
     "tests/test_relay_mac_modifiers.mjs",
     "tests/test_relay_option_letters.cjs",
     "tests/test_relay_rdp_disconnect.mjs",
+    "tests/test_relay_rdp_ports.mjs",
     "tests/test_relay_remote_sharing.mjs"
   ]
 }

@@ -103,7 +103,11 @@ export class RdpNative {
         this.status({action:'rdp-certificate', fingerprint:hash});
         return 0; // Stop TLS here; never proceed to account authentication.
       }
-      if (config.serverKey?.fingerprint === hash) { this.fingerprint = hash; return 2; }
+      const key = config.serverKey;
+      if (key?.fingerprint === hash || Array.isArray(key?.fingerprints) && key.fingerprints.includes(hash)) {
+        this.fingerprint = hash;
+        return 2;
+      }
       this.certificateRejected = true;
       this.status({action:'viewer-key-changed', fingerprint:hash});
       return 0;

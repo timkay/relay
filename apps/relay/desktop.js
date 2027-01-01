@@ -785,7 +785,8 @@ export class Relay extends WebViewWindow {
         }
         const key = this.pendingServerKeys?.get(message.id);
         this.check(computer && key && computer.host === key.host && computer.port === key.port, 'No replacement key for this address');
-        computer.serverKey = key;
+        if (computer.backend === 'rdp') globalThis.RelayComputerIdentity.rememberRdpKey(computer, key);
+        else computer.serverKey = key;
         this.pendingServerKeys.delete(computer.id);
         this.writeText(`${this.directory}/computers.json`, JSON.stringify(this.computers) + '\n');
         this.notify({remoteKeyAccepted: {id: computer.id, serverKey: key, probe:!!message.request}});

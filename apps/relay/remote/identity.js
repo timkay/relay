@@ -24,18 +24,39 @@
   function sameEndpoint(key, host, port) {
     return key?.host === host && key.port === port;
   }
-  function rdpKey(computer, host, port) {
-    if (computer?.backend === 'rdp' && sameEndpoint(computer.serverKey, host, port))
-      return computer.serverKey;
-    return computer?.otherRdpKeys?.find(key => sameEndpoint(key, host, port));
+  // Newest first, with an independent five-key limit for each address.
+  function rdpKeys(computer) {
+    const keys = [], seen = new Map();
+    const saved = Array.isArray(computer.rdpKeys) ? computer.rdpKeys : [];
+    const legacy = computer.backend === 'rdp' && computer.serverKey?.host === computer.host
+      ? computer.serverKey : null;
+    for (const key of [legacy, ...saved]) {
+      const address = host(key?.host);
+      if (!address || address.length > 253 || /[\s\0]/.test(address) ||
+          typeof key.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(key.fingerprint)) continue;
+      if (!seen.has(address)) seen.set(address, new Set());
+      const pins = seen.get(address);
+      if (pins.size >= 5 || pins.has(key.fingerprint)) continue;
+      pins.add(key.fingerprint);
+      keys.push({host:address, fingerprint:key.fingerprint});
+    }
+    return keys;
+  }
+  function rdpFingerprints(computer, address) {
+    return computer ? rdpKeys(computer).filter(key => key.host === host(address)).map(key => key.fingerprint) : [];
+  }
+  function rememberRdpKey(computer, key) {
+    computer.rdpKeys = rdpKeys({rdpKeys:[key, ...rdpKeys(computer)]});
+    if (computer.backend === 'rdp') delete computer.serverKey;
+  }
+  function rdpServerKey(computer, endpoint = computer) {
+    const fingerprints = rdpFingerprints(computer, computer.host);
+    if (fingerprints.length) return {host:endpoint.host, port:endpoint.port, fingerprint:fingerprints[0], fingerprints};
   }
   function selectEndpoint(computer, host, port, backend) {
-    const next = backend === 'rdp' ? rdpKey(computer, host, port) : undefined;
-    const keys = computer.otherRdpKeys || [];
-    if (computer.backend === 'rdp' && computer.serverKey) keys.push(computer.serverKey);
-    computer.otherRdpKeys = keys.filter(key => !next || !sameEndpoint(key, host, port));
-    if (backend === 'rdp' || computer.backend === 'rdp') computer.serverKey = next;
-    else if (!sameEndpoint(computer.serverKey, host, port)) delete computer.serverKey;
+    if (computer.backend === 'rdp') computer.rdpKeys = rdpKeys(computer);
+    if (backend === 'rdp' || computer.backend === 'rdp' || !sameEndpoint(computer.serverKey, host, port))
+      delete computer.serverKey;
     Object.assign(computer, {host, port, backend});
   }
   function historicalKey(computer) {
@@ -44,6 +65,7 @@
     // RDP requires its saved TLS certificate on every connection. Older native
     // workers omitted that verified fingerprint from the ready notification.
     if (computer.identity?.fingerprint || computer.identity?.keyChecked && computer.backend !== 'rdp') return '';
+    if (computer.backend === 'rdp') return rdpFingerprints(computer, computer.host)[0] || '';
     const key = computer.serverKey;
     return key?.host === computer.host && key.port === computer.port &&
       /^[a-f0-9]{64}$/.test(key.fingerprint || '') ? key.fingerprint : '';
@@ -84,7 +106,7 @@
   function configured(computer) {
     return computer.discovered !== true || computer.manualAddress === true ||
       !!(computer.identity?.keyChecked || computer.identity?.fingerprint || computer.identity?.deviceId ||
-        computer.serverKey || computer.credentials || computer.username || computer.screens?.length);
+        computer.serverKey || computer.rdpKeys?.length || computer.credentials || computer.username || computer.screens?.length);
   }
   function discoveryEndpointMatch(previous, discovered, addresses) {
     // A LAN probe stores an address as its endpoint and the discovered DNS
@@ -173,7 +195,8 @@
   function certificateDuplicates(computers, working, fingerprint) {
     if (working.backend !== 'rdp' || !/^[a-f0-9]{64}$/.test(fingerprint || '')) return [];
     const verified = {...working, identity:{...working.identity, fingerprint}};
-    return computers.filter(item => item.id !== working.id && match(item, verified) === 'server key' &&
+    return computers.filter(item => item.id !== working.id && host(item.host) !== host(working.host) &&
+      rdpFingerprints(item, item.host).includes(fingerprint) && match(item, verified) === 'server key' &&
       (!item.username || !working.username || item.username === working.username));
   }
   function preservePreferences(previous, working) {
@@ -194,5 +217,5 @@
     if (!isConnected(working.id)) return [];
     return computers.filter(item => item.id !== working.id && !isConnected(item.id) && match(item, working));
   }
-  globalThis.RelayComputerIdentity = {rdpKey, selectEndpoint, macAddress, evidence, match, macConflict, discoveryConflict, discoveryMatch, discoveryEndpointMatch, discoveryDuplicates, certificateDuplicates, applyDiscoveryBackend, moveEndpoint, connected, preservePreferences, stale};
+  globalThis.RelayComputerIdentity = {rdpKeys, rdpFingerprints, rememberRdpKey, rdpServerKey, selectEndpoint, macAddress, evidence, match, macConflict, discoveryConflict, discoveryMatch, discoveryEndpointMatch, discoveryDuplicates, certificateDuplicates, applyDiscoveryBackend, moveEndpoint, connected, preservePreferences, stale};
 })();

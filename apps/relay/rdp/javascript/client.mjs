@@ -230,8 +230,9 @@ class RdpConnection {
           }));
           return;
         }
-        if (fingerprint !== serverKey.fingerprint.toLowerCase())
-          throw Error('Certificate differs from the approved server key; no credentials sent');
+        if (fingerprint !== serverKey.fingerprint.toLowerCase() &&
+            !(Array.isArray(serverKey.fingerprints) && serverKey.fingerprints.includes(fingerprint)))
+          throw Object.assign(Error('Certificate differs from the approved server key; no credentials sent'), {untrustedFingerprint:fingerprint});
         this.authentication = new CredSspAuthentication({certificate:new Uint8Array(certificate.raw),
           username,password:this.password,host,crypto});
         this.password = '';
@@ -241,7 +242,7 @@ class RdpConnection {
           parser.feed(chunk,reply => {
             const result = this.authentication.receive(reply);
             if (!result.serverVerified) { this.secure.write(result.bytes); return; }
-            this.event({stage:'authenticated'});
+            this.event({stage:'authenticated', fingerprint});
             if (authenticateOnly) {
               result.bytes.fill(0);
               this.event({stage:'server-key-verified',host,port,certificatePinned:true,

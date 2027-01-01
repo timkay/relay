@@ -62,7 +62,15 @@ export class JavascriptRdp {
     this.password = '';
   }
   handle(event) {
-    if (event.stage === 'error') { this.fail(event.error, event.retryable === true); return; }
+    if (event.stage === 'error') {
+      const fingerprint = event.error.untrustedFingerprint;
+      if (fingerprint) this.network.app.viewers?.get(this.computer.id)?.handleMessage(
+        JSON.stringify({action:'viewer-key-changed', fingerprint}));
+      this.fail(event.error, event.retryable === true);
+      return;
+    }
+    if (event.stage === 'authenticated' && event.fingerprint)
+      this.network.rdpAuthenticated?.(this.computer, event.fingerprint);
     if (event.stage === 'audio' || event.stage === 'audio-error') {
       const channel = this.network.app.viewers?.get(this.computer.id)?.audioChannel;
       if (event.stage === 'audio') channel?.play(event);

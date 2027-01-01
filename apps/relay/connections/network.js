@@ -73,6 +73,16 @@ export class Network extends NativeSockets {
     this.bridge ??= new WebSocketBridge(this);
     return this.bridge.localChannel(Symbol('viewer window'), () => { throw Error('Window route has no remote transport'); });
   }
+  rdpAuthenticated(route, fingerprint) {
+    const computer = this.app.computers.find(item => item.id === route.id);
+    const identity = globalThis.RelayComputerIdentity;
+    if (computer?.backend !== 'rdp' || computer.host !== route.originalHost || computer.port !== route.originalPort ||
+        !identity.rdpFingerprints(computer, computer.host).includes(fingerprint)) return;
+    const serverKey = {host:computer.host, port:computer.port, fingerprint};
+    identity.rememberRdpKey(computer, serverKey);
+    computer.identity = {...computer.identity, fingerprint};
+    this.app.notify({remoteServerKey:{id:computer.id, serverKey}});
+  }
   viewerURL(computer, password) {
     this.bridge ??= new WebSocketBridge(this);
     this.connectionOrigins ??= new Map();
@@ -80,8 +90,12 @@ export class Network extends NativeSockets {
     const prepared = this.channels.get(computer.id);
     const endpoint=prepared?.stream?.awaitingViewer ? prepared : this.app.tailscale?.endpoint(computer) || computer;
     const {host,port}=endpoint;
-    computer={...computer,host,port,preparedConnection: Boolean(prepared?.stream?.awaitingViewer),...(computer.serverKey?.host===computer.host && computer.serverKey.port===computer.port
-      ? {serverKey:{...computer.serverKey,host,port}} : {})};
+    // Bind the approved host keys to this attempt's actual transport route.
+    let serverKey;
+    if (computer.backend === 'rdp') serverKey = globalThis.RelayComputerIdentity.rdpServerKey(computer, endpoint);
+    else if (computer.serverKey?.host === computer.host && computer.serverKey.port === computer.port)
+      serverKey = {...computer.serverKey, host, port};
+    computer = {...computer, originalHost:computer.host, originalPort:computer.port, host, port, serverKey, preparedConnection:Boolean(prepared?.stream?.awaitingViewer)};
     if (computer.backend === 'rdp' && computer.encodings?.rdp === 'JavaScript') {
       this.javascriptRdp ??= new Map();
       this.javascriptRdp.get(computer.id)?.close();

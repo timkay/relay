@@ -1343,33 +1343,38 @@
           certificateCheck.checking = false;
           // A new address can belong to an already trusted computer. Match the
           // presented certificate before asking for trust or a password again.
-          const savedKey = globalThis.RelayComputerIdentity.rdpKey(current, result.host, result.port);
-          if (!savedKey && current?.backend === 'rdp' && current.host === result.host && current.port === result.port &&
+          const saved = globalThis.RelayComputerIdentity.rdpFingerprints(current, result.host);
+          if (!saved.length && current?.backend === 'rdp' && current.host === result.host && current.port === result.port &&
               globalThis.RelayComputerIdentity.certificateDuplicates(computers, current, result.fingerprint).length === 1) {
             current.identity = {...current.identity, fingerprint:result.fingerprint};
-            current.serverKey = {host:result.host,port:result.port,fingerprint:result.fingerprint};
+            globalThis.RelayComputerIdentity.rememberRdpKey(current, result);
             if (consolidate(current, true)) {
               byId('remote-account').value = current.username || '';
               host('remote-password-read', {id:current.id});
             }
           }
-          const key = globalThis.RelayComputerIdentity.rdpKey(current, result.host, result.port);
-          const trusted = key?.host === result.host && key?.port === result.port && key?.fingerprint === result.fingerprint;
+          const trusted = globalThis.RelayComputerIdentity.rdpFingerprints(current, result.host).includes(result.fingerprint);
           certificateCheck.untrusted = !!result.fingerprint && !trusted;
           certificateCheck.failed = !result.fingerprint;
           certificateCheck.detail = result.detail ? 'RDP certificate check failed: ' + result.detail
-            : trusted ? null : key?.host === result.host && key?.port === result.port
+            : trusted ? null : saved.length
               ? 'The RDP server certificate has changed. Review it before connecting.'
               : 'This RDP server certificate is not yet trusted. Review it before connecting.';
           byId('remote-accept-key').title = result.fingerprint ? 'SHA-256: ' + result.fingerprint : '';
           connectionFeedback(); validateCredentials();
         }
-        if (message.remoteKeyChanged) { changedKeys.add(message.remoteKeyChanged.id); connectionFeedback(); }
+        if (message.remoteKeyChanged) {
+          const id = message.remoteKeyChanged.id;
+          if (current?.id === id && current.backend === 'rdp') checkRdpCertificate(0);
+          else changedKeys.add(id);
+          connectionFeedback();
+        }
         if (message.remoteKeyAccepted) {
           const computer = computers.find(item => item.id === message.remoteKeyAccepted.id);
           if (computer && computer.host === message.remoteKeyAccepted.serverKey.host &&
               computer.port === message.remoteKeyAccepted.serverKey.port) {
-            computer.serverKey = message.remoteKeyAccepted.serverKey;
+            if (computer.backend === 'rdp') globalThis.RelayComputerIdentity.rememberRdpKey(computer, message.remoteKeyAccepted.serverKey);
+            else computer.serverKey = message.remoteKeyAccepted.serverKey;
             changedKeys.delete(computer.id); connectionErrors.delete(computer.id);
             if (message.remoteKeyAccepted.probe) {
               certificateCheck = null;
@@ -1415,9 +1420,17 @@
           const computer = computers.find(item => item.id === message.remoteServerKey.id);
           if (computer && computer.host === message.remoteServerKey.serverKey.host &&
               computer.port === message.remoteServerKey.serverKey.port) {
-            computer.serverKey = message.remoteServerKey.serverKey; computer.security = message.remoteServerKey.security;
+            const key = message.remoteServerKey.serverKey;
+            if (computer.backend === 'rdp') {
+              if (!globalThis.RelayComputerIdentity.rdpFingerprints(computer, computer.host).includes(key.fingerprint)) return;
+              globalThis.RelayComputerIdentity.rememberRdpKey(computer, key);
+              save();
+            } else {
+              computer.serverKey = key;
+              computer.security = message.remoteServerKey.security;
+            }
             const session = sessions.get(computer.id);
-            if (session) { session.fingerprint = computer.serverKey.fingerprint; connectedIdentity(session); }
+            if (session) { session.fingerprint = key.fingerprint; connectedIdentity(session); }
             render();
           }
         }
