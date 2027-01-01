@@ -40,7 +40,7 @@ export class Adapter extends MacWebViewAdapter {
     return {width:area[2]-frame[2]+content[2],height:area[3]-frame[3]+content[3]-40};
   }
   windowedRemoteMaximized(viewer) {
-    return viewer.windowedRemote && Boolean(Native.objc(viewer.window).u8.isZoomed());
+    return viewer.windowedRemote && Boolean(viewer.barFullScreen || Native.objc(viewer.window).u8.isZoomed());
   }
   keepRemoteTitlebarVisible(viewer) {
     const window = Native.objc(viewer.window), rect = [['f64','f64'],['f64','f64']];
@@ -60,6 +60,7 @@ export class Adapter extends MacWebViewAdapter {
     this.remoteTimer ??= new MacRemoteTimer(viewer.parent);
     viewer.bounds = this.remoteBounds(viewer);
     viewer.fixedViewport = true;
+    viewer.fullScreenZoomButton = true;
     Object.assign(viewer.state, {width:viewer.bounds.width, height:viewer.bounds.height,
       x:viewer.bounds.x, y:-viewer.bounds.y - viewer.bounds.height});
     viewer.adapter.runWebView(viewer);

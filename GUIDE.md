@@ -71,6 +71,8 @@ Drag the tile away from the connected group so there’s a gap between it and th
 
 Resize the window or use the toolbar to choose **Local** or **Fit**. Maximizing uses the desktop’s available work area, so the Mac Dock or Windows taskbar can remain visible. Relay remembers the window’s position and size. If the connection drops, Relay 0.1.620 restores the windowed view after it reconnects, including its minimized state.
 
+On Mac, click the green button to fill the display in the current Space, covering the Dock and menu bar. Click again to return. Option-click to maximize within the available desktop or restore the window. Hover over green to see both commands. The arrows change to a plus while you hold Option in windowed mode.
+
 ## High-performance remote access
 
 **Use Apple High Performance screen sharing from Linux or Windows.** Apple’s own High Performance workflow pairs two Macs. With Relay, only the computer sharing its desktop needs to be a compatible Mac. You can work from a Linux PC, a Windows PC, or another Mac. [Apple’s High Performance requirements](https://support.apple.com/guide/mac-help/mchl1883115d/mac)
