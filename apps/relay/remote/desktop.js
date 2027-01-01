@@ -467,8 +467,41 @@
         : needsUsername() ? 'Use the username and password configured in the remote VNC server.'
         : 'Legacy VNC needs only a password. Encrypted servers may also request their configured username. Saved passwords are stored locally.';
     }
+    // Use greetings already received by discovery. Never switch an edited
+    // credential form or reuse a password across authentication methods.
+    let modeChosen = false;
+    let sharingRequest = 0;
+    function cancelGreeting() {
+      if (sharingRequest) host('remote-sharing-mode', {cancel:true});
+      sharingRequest++;
+    }
+    function requestGreeting() {
+      cancelGreeting();
+      const address = byId('remote-host').value.trim();
+      const port = Number(byId('remote-port').value);
+      if (!viewerWindows || !byId('vnc-auth').open || modeChosen || connectingDialog ||
+          sessions.has(current?.id) || byId('remote-mode').value !== 'vnc' ||
+          !address || !Number.isInteger(port) || port < 1 || port > 65535 || connectionPassword()) return;
+      host('remote-sharing-mode', {host:address, port, request:sharingRequest});
+    }
+    function detectSharingMode(greeting) {
+      const mode = byId('remote-mode');
+      if (!viewerWindows || modeChosen || mode.value === 'rdp' || connectingDialog ||
+          byId('remote-account').value || connectionPassword()) return;
+      const host = byId('remote-host').value.trim(), port = Number(byId('remote-port').value);
+      const known = computers.find(item => item.port === port && sameHost(item.host, host));
+      const address = isAddress(host) ? host : known?.address;
+      const apple = greeting === 'apple' || serviceReplies.has('apple:' + port + '@' + address);
+      const backend = apple || known?.backend === 'apple' ? 'apple' : 'vnc';
+      if (backend === mode.value) return;
+      mode.value = backend;
+      resetDialogPassword(); passwordEdited = true;
+      connectionMode(); connectionFeedback(); validateCredentials();
+    }
     function openConnection(computer = null) {
       connectingDialog = null; manualConnection = null; connectionEdited = false;
+      modeChosen = !!computer && (!computer.discovered || computer.manualAddress || computer.username ||
+        computer.credentials || computer.serverKey || computer.screens?.length || Object.keys(computer.encodings || {}).length);
       currentTileId = computer?.id || null;
       if (computer?.connectionId) computer = computers.find(item => item.id === computer.connectionId);
       current = computer;
@@ -492,6 +525,8 @@
           ? 'This computer is visible on the network, but no remote sharing is advertised. Enable sharing there, or configure an address and port here.' : '';
       connectionFeedback();
       byId('vnc-auth').showModal();
+      detectSharingMode();
+      if (computer) requestGreeting();
       refreshRdpSupport();
       checkRdpCertificate(0);
       byId(computer ? 'vnc-password' : 'remote-host').focus();
@@ -1164,6 +1199,8 @@
       return current;
     }
     byId('remote-mode').onchange = () => {
+      cancelGreeting();
+      modeChosen = true;
       if (current) disconnect(current.id);
       const port = byId('remote-port');
       if (byId('remote-mode').value === 'rdp' && port.value === '5900') port.value = '3389';
@@ -1259,8 +1296,10 @@
     hostInput.spellcheck = false;
     for (const id of ['remote-host', 'remote-port']) byId(id).addEventListener('input', () => {
       resetDialogPassword(); passwordEdited = true;
-      editConnection(); checkRdpCertificate(); connectionFeedback(); validateCredentials();
+      cancelGreeting();
+      detectSharingMode(); editConnection(); checkRdpCertificate(); connectionFeedback(); validateCredentials();
     });
+    for (const id of ['remote-host', 'remote-port']) byId(id).addEventListener('change', requestGreeting);
     byId('remote-remove').onclick = () => {
       if (!current) return;
       const screen = selectedScreen();
@@ -1269,6 +1308,7 @@
       current = null; currentTileId = null; save(); render(); byId('vnc-auth').close();
     };
     byId('vnc-auth-form').onsubmit = event => {
+      cancelGreeting();
       event.preventDefault();
       if (current && (sessions.has(current.id) || retries.has(current.id))) {
         connectingDialog = manualConnection = null;
@@ -1300,6 +1340,7 @@
     };
     byId('vnc-cancel').onclick = () => { byId('vnc-password').value = ''; byId('vnc-auth').close(); };
     byId('vnc-auth').addEventListener('close', () => {
+      cancelGreeting();
       clearTimeout(rdpSupportTimer);
       rdpSupportTimer = null;
       checkRdpCertificate();
@@ -1674,10 +1715,16 @@
         if (message.remoteScroll && active && !closing) {
           scroll(active, message.remoteScroll.dx, message.remoteScroll.dy);
         }
+        if (message.sharingGreeting?.request === sharingRequest && byId('vnc-auth').open)
+          detectSharingMode(message.sharingGreeting.backend);
         if (message.serviceReply) {
           const {protocol, port, address, owners} = message.serviceReply;
           const endpoint = protocol + ':' + port;
           recordServiceReply(endpoint + '@' + address);
+          if (protocol === 'vnc' && message.serviceReply.backend === 'apple') {
+            recordServiceReply('apple:' + port + '@' + address);
+            if (byId('vnc-auth').open && byId('remote-mode').value === 'vnc') detectSharingMode();
+          }
           for (const id of owners) recordServiceReply(endpoint + '#' + id);
           refreshPortIndicators();
         }
@@ -1690,6 +1737,7 @@
           if (state === 'error') {
             if (sleeping.has(id)) return;
             const reopen = manualConnection === id;
+            const suggestApple = reopen && message.network.appleGreeting && !connectionEdited;
             const attemptedPassword = reopen ? sessions.get(id)?.password : undefined;
             if (id !== 'discovery' && id !== 'local-name') {
               connectionErrors.set(id, detail);
@@ -1703,6 +1751,13 @@
               if (computer && !byId('vnc-auth').open) {
                 openConnection(computer);
                 if (typeof attemptedPassword === 'string') resetDialogPassword(attemptedPassword);
+              }
+              if (suggestApple && computer && current === computer &&
+                  byId('remote-mode').value === 'vnc' && !computer.serverKey && !computer.screens?.length) {
+                byId('remote-mode').value = 'apple';
+                resetDialogPassword(); passwordEdited = true;
+                connectionMode(); connectionFeedback(); validateCredentials();
+                byId('remote-account').focus();
               }
             }
             render();

@@ -69,7 +69,7 @@ A **windowed remote** puts the entire remote display in an ordinary desktop wind
 
 Drag the tile away from the connected group so there’s a gap between it and the tiles leading back to **Local**. Open the connection and choose **View**. Repeat for any other desktops you want to see at the same time.
 
-Resize the window or use the toolbar to choose **Local** or **Fit**. Maximizing uses the desktop’s available work area, so the Mac Dock or Windows taskbar can remain visible. Relay remembers the window’s position and size. If the connection drops, Relay 0.1.620 restores the windowed view after it reconnects, including its minimized state.
+Resize the window or use the toolbar to choose **Local** or **Fit**. Maximizing uses the desktop’s available work area, so the Mac Dock or Windows taskbar can remain visible. Relay remembers the window’s position and size. If the connection drops, Relay restores the window even if you stop retries and click Connect later. A minimized window stays minimized. On Mac, a window filling the display returns to that size.
 
 On Mac, click the green button to fill the display in the current Space, covering the Dock and menu bar. Click again to return. Option-click to maximize within the available desktop or restore the window. Hover over green to see both commands. The arrows change to a plus while you hold Option in windowed mode.
 
@@ -82,6 +82,8 @@ On Mac, click the green button to fill the display in the current Space, coverin
 | Compatible Mac with Screen Sharing enabled | **Apple** | High-speed video, optional audio, and desktop size requests. Use your Mac account and password. |
 | Windows PC or another RDP server | **RDP** | Auto prefers Relay’s built-in Native RDP client. FreeRDP is an option where installed and supported. |
 | Linux workstation, older Mac, or other VNC server | **VNC** | Use the credentials configured on the server. Some servers provide a fixed desktop size. |
+
+When adding a computer, enter its host and port and leave the field. Relay recognizes Apple Screen Sharing from the server greeting. You can still select VNC for a separate VNC password. Relay clears the password when switching methods. An ordinary SSH local forward carries the control connection only. Apple H.264 also needs a working UDP media path.
 
 <img src="screenshots/guide/apple.png" width="480" alt="Apple connection with H.264, Play audio, Local display size and Mac account fields">
 
@@ -198,7 +200,7 @@ To change automatic checks, select **Relay** under **Apply to** and choose **Use
 | The server disconnected Relay (RDP 0x1) | The server ended the connection without specifying why. GNOME Desktop Sharing does this when the screen locks. If locked, unlock the remote computer and reconnect. |
 | Two pointers appear | Enable **Show local pointer as dot when remote pointer is visible** in Relay preferences. |
 | A shortcut goes to the wrong computer | Enable **Show sent keys, mouse buttons and remote mapping** and try the shortcut again. |
-| A window disappears after reconnecting | Check the taskbar or Dock for a minimized viewer. On Mac, check **About…** for version 0.1.620 or later. |
+| A window disappears after reconnecting | Check the taskbar or Dock for a minimized viewer. On Mac, check **About…** for version 0.1.628 or later. |
 
 ### Record just the problem you need to investigate
 

@@ -465,7 +465,10 @@
     preview?.close();
     for (const publisher of publishers.values()) publisher.close();
     publishers.clear();
-    if (mediaState === 'active') host('viewer-error', {detail, retryable});
+    if (computer.backend === 'vnc' && rfb?.appleGreeting && !retryable) {
+      detail = 'Apple Screen Sharing detected. Use Apple with your Mac account, or VNC with the separate VNC password.';
+      host('viewer-error', {detail, retryable:false, appleGreeting:true});
+    } else if (mediaState === 'active') host('viewer-error', {detail, retryable});
     else host('control-resume-failed', {detail});
     rfb?.close(); socket?.close();
     // The owner records the detached window's native state before teardown.

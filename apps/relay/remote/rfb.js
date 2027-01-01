@@ -131,7 +131,9 @@
         if (bytes.length < 12) return false;
         const version = String.fromCharCode(...this.take(12));
         if (!/^RFB 003\.\d{3}\n$/.test(version)) throw Error('Not a supported VNC server');
-        // Apple advertises 3.889; negotiate the standard 3.8 protocol.
+        // A Mac can also accept an explicitly configured legacy VNC password.
+        // Retain its greeting only until authentication succeeds.
+        this.appleGreeting = version === 'RFB 003.889\n';
         this.minor = Number(version.slice(8, 11)) >= 8 ? 8 : Number(version.slice(8, 11)) >= 7 ? 7 : 3;
         this.send(new TextEncoder().encode(`RFB 003.00${this.minor}\n`));
         this.summary('version');
@@ -199,6 +201,7 @@
           encodings.forEach((encoding, index) => data.setInt32(4 + index * 4, encoding));
         }));
         this.summary('desktop');
+        this.appleGreeting = false;
         this.connected = true;
         this.state = 'messages'; this.request(false);
         this.ready({width: this.width, height: this.height, name: this.name}); return true;

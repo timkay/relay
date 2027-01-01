@@ -745,6 +745,12 @@ export class Relay extends WebViewWindow {
           const saved = this.passwords[move.id];
           if (saved?.host === previous.host && saved.port === previous.port) saved.host = next.host;
         }
+        for (const id of this.detached.retryPresentations.keys()) {
+          const before = this.computers.find(item => item.id === id);
+          const after = nextComputers.find(item => item.id === id);
+          if (!after || before?.backend !== after.backend || before?.port !== after.port || before?.host !== after.host)
+            this.detached.retryPresentations.delete(id);
+        }
         this.computers = nextComputers;
         this.tailscale?.update();
         const consolidated = this.removeDiscoveryDuplicates();
@@ -760,6 +766,8 @@ export class Relay extends WebViewWindow {
       } else if (message.action === 'protocol-log') {
         const computer = this.computers.find(item => item.id === message.id);
         if (computer) this.logProtocol(computer, message.summary);
+      } else if (message.action === 'remote-sharing-mode') {
+        this.network?.readSharingGreeting(message);
       } else if (message.action === 'remote-rdp-support') {
         this.send({rdpSupport:this.rdpAvailability()});
       } else if (message.action === 'remote-rdp-certificate') {
@@ -804,7 +812,6 @@ export class Relay extends WebViewWindow {
         const computer = this.computers.find(item => item.id === message.id);
         if (computer) this.send({savedPassword: {id: computer.id, backend: computer.backend, username: computer.username, password: this.savedPassword(computer), automatic: message.automatic === true}});
       } else if (message.action === 'remote-viewer-create') {
-        if (!message.retry) this.detached.retryPresentations.delete(message.id);
         if (this.sleepingRemotes.has(message.id)) return;
         const computer = this.computers.find(item => item.id === message.id);
         this.check(['vnc', 'rdp'].includes(computer?.protocol) && typeof message.password === 'string' && message.password.length <= 4096, 'Invalid VNC viewer');
@@ -868,11 +875,10 @@ export class Relay extends WebViewWindow {
         this.network.open(computer.id, endpoint.host, endpoint.port);
       } else if (message.action === 'remote-write') this.network?.write(message.id, message.data, message.inputType);
       else if (message.action === 'remote-close') {
-        if (message.retry === true) this.detached.rememberForRetry(message.id);
-        else {
-          this.detached.retryPresentations.delete(message.id);
-          this.pendingWake.delete(message.id);
-        }
+        // Stop cancels the timer, not the user's last View choice. A later
+        // manual Connect must also restore a window lost during an outage.
+        this.detached.rememberForRetry(message.id);
+        if (!message.retry) this.pendingWake.delete(message.id);
         if (this.sleepingRemotes.has(message.id)) return;
         if (message.retry !== true) {
           this.automaticConnections.delete(message.id);

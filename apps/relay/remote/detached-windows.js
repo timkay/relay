@@ -30,7 +30,7 @@ export class DetachedWindows {
       if (!viewer.size || viewer.closed) continue;
       const current = this.windows.get(viewer.computer.id);
       if (!current) {
-        // A fresh connection uses its layout. An automatic retry restores
+        // A fresh connection uses its layout. A reconnect restores
         // the user's presentation, even if the route has since changed.
         if (viewer.presentationInitialized) continue;
         const id = viewer.computer.id;
@@ -151,7 +151,8 @@ export class DetachedWindows {
     const window = this.windows.get(id);
     this.retryPresentations.set(id,window && viewer.sourceCrop === window ? {
       tile:window.tile.id, minimized:!!viewer.isMinimized?.(),
-      maximized:!!this.parent.adapter.windowedRemoteMaximized?.(viewer),
+      fullScreen:!!viewer.barFullScreen,
+      maximized:!viewer.barFullScreen && !!this.parent.adapter.windowedRemoteMaximized?.(viewer),
     } : null);
   }
   disconnect(viewer) { this.closeWindow(viewer.computer.id,false); }

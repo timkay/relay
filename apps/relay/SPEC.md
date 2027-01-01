@@ -571,3 +571,15 @@ containing menu. Retain existing setting defaults unless specified otherwise.
   retry fight, explain that another client took over, and let the user explicitly
   choose to reconnect. Include the other client's identity when the server makes
   it available. Do not infer a takeover from a generic disconnect alone.
+
+### Desktop reconnect and sharing detection (0.1.628)
+
+Keep the last initialized window or edge presentation in memory across failed
+handshakes, automatic retries and manual Stop/Connect. Forget it on removal or
+endpoint replacement. Restore the window on the first usable framebuffer.
+On macOS preserve full display separately from work-area zoom.
+
+For an undecided sharing dialog read the 12-byte RFB greeting without sending
+credentials. Select Apple for RFB 003.889. Ignore stale replies, explicit mode
+changes and entered credentials. A failed VNC attempt with an Apple greeting
+can suggest Apple with a blank password. This does not transport UDP over SSH.

@@ -743,7 +743,7 @@ export class RemoteWindow extends WebViewWindow {
       this.setKeyboardCapture(false);
       console.log('Relay connection: ' + message.detail);
       parent.logProtocol(this.computer, {event: 'protocol-error', reason: message.detail});
-      parent.notify({network: {id: this.computer.id, state: 'error', detail: message.detail, retryable: message.retryable === true}});
+      parent.notify({network: {id: this.computer.id, state: 'error', detail: message.detail, appleGreeting:message.appleGreeting === true, retryable: message.retryable === true}});
     } else if (message.action === 'viewer-input-sync') {
       parent.check(Number.isSafeInteger(message.sequence) && message.sequence > 0, 'Invalid input sequence');
       const input = this.pendingInput;

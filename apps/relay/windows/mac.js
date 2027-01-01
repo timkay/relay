@@ -113,7 +113,10 @@ export class Adapter extends MacWebViewAdapter {
         viewer.sourceCrop.initialPosition = null;
       }
       if (viewer.sourceCrop) recoverMacWindow(window);
-      if (presentation?.maximized) {
+      if (presentation?.fullScreen) {
+        viewer.sourceCrop.initialContent = null;
+        viewer.restoreBarFullScreen?.();
+      } else if (presentation?.maximized) {
         // The saved frame is the unzoomed frame. Let AppKit retain it for Zoom.
         viewer.sourceCrop.initialContent = null;
         if (!window.u8.isZoomed()) window.void['zoom:'](null);

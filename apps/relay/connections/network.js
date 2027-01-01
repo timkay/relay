@@ -224,7 +224,11 @@ export class Network extends NativeSockets {
     // would travel through the same SSH connection only to abort before TLS.
     const inUse = new Set();
     for (const {computer} of this.app.viewers?.values() || []) {
-      if (computer?.backend === 'rdp' && (computer.host === host || /^localhost\.?$/i.test(computer.host)))
+      if (computer && (computer.host === host || /^localhost\.?$/i.test(computer.host)))
+        inUse.add(computer.port);
+    }
+    for (const computer of this.app.computers || []) {
+      if (computer.protocol === 'vnc' && (computer.host === host || /^localhost\.?$/i.test(computer.host)))
         inUse.add(computer.port);
     }
     for (let port = 13390; port <= 13399; port++) {
@@ -304,6 +308,23 @@ export class Network extends NativeSockets {
         discovered:true,discovery:{seenAt:Date.now(),complete:true,sharing:[],source:'LAN probe'}},port,true);
       active=[...this.channels.values()].filter(channel=>channel.lanProbe).length;
     }
+  }
+  // Read only the RFB version from the endpoint in the open dialog.
+  // No client handshake or credentials are sent. A silent server leaves
+  // the user's current selection alone.
+  readSharingGreeting({host,port,request,cancel}) {
+    const id = 'service-probe:dialog';
+    this.close(id);
+    if (cancel || !Number.isSafeInteger(request)) return;
+    try {
+      this.resolve(id,host,port,null,address => {
+        this.openAddress(id,host,port,null,address);
+        Object.assign(this.channels.get(id), {
+          sharingRequest:request, probeProtocol:'vnc', probeBytes:new Uint8Array(),
+          deadline:Date.now()+3000
+        });
+      });
+    } catch { this.close(id); }
   }
   probeService(computer,port,lanProbe=false) {
     const id='service-probe:'+computer.address+':'+port;
@@ -477,7 +498,7 @@ export class Network extends NativeSockets {
       this.pollIndex = position + 1;
       try {
         const socket = channel.socket;
-        if ((channel.probeId || channel.probeComputer || channel.nameLookup || channel.reverseLookup) && Date.now() > channel.deadline) {
+        if ((channel.sharingRequest || channel.probeId || channel.probeComputer || channel.nameLookup || channel.reverseLookup) && Date.now() > channel.deadline) {
           this.close(id); continue;
         }
         if (channel.reverseLookup) continue;
@@ -542,7 +563,7 @@ export class Network extends NativeSockets {
               this.nameDiscovered(computer);
               this.probeRdp(computer);
             }
-          } else if (channel.probeComputer) {
+          } else if (channel.probeComputer || channel.sharingRequest) {
             const previous = channel.probeBytes;
             const data = new Uint8Array(previous.length + received);
             data.set(previous); data.set(new Uint8Array(bytes,10,received), previous.length);
@@ -551,14 +572,20 @@ export class Network extends NativeSockets {
             const protocol = channel.probeProtocol;
             if (data.length >= (protocol === 'rdp' ? 11 : 12)) {
               if (protocol === 'vnc' ? vncReply(data) : rdpReply(data)) {
+                if (channel.sharingRequest) {
+                  this.app.send({sharingGreeting:{request:channel.sharingRequest,backend:vncBackend(data)}});
+                  this.close(id);
+                  break;
+                }
                 const {address, tailscalePeer} = channel.probeComputer;
                 const owners = tailscalePeer ? Object.keys(this.app.tailscale.links)
                   .filter(id => this.app.tailscale.links[id].peer === tailscalePeer) : [];
-                this.app.send({serviceReply:{address, protocol, port:channel.probePort, owners}});
+                const backend = protocol === 'vnc' ? vncBackend(data) : 'rdp';
+                this.app.send({serviceReply:{address, protocol, backend, port:channel.probePort, owners}});
                 this.nameDiscovered({...channel.probeComputer,
                   port:channel.probePort, protocol,
-                  ...(protocol === 'vnc' ? {backend:vncBackend(data)} : {}),
-                  ...(channel.probePort === 5902 && vncBackend(data) === 'apple'
+                  backend,
+                  ...(channel.probePort === 5902 && backend === 'apple'
                     ? {audio:false, encodings:{apple:'H.264'}} : {}),
                   discovery:{...channel.probeComputer.discovery,
                     complete:true, sharing:[protocol]}});
@@ -580,7 +607,7 @@ export class Network extends NativeSockets {
           channel.terminalDeadline = Date.now() + 500;
           continue;
         }
-        if (id.startsWith('discovery-forward:')) { this.close(id); continue; }
+        if (id === 'service-probe:dialog' || id.startsWith('discovery-forward:')) { this.close(id); continue; }
         if (error.retryable !== false) this.app.tailscale?.failed(id,channel.host,channel.port);
         this.close(id);
         if (channel.probeId || channel.probeComputer || channel.reverseLookup || channel.nameLookup) continue;
