@@ -202,7 +202,7 @@
   function preservePreferences(previous, working) {
     // Connection endpoint, backend, credentials and server trust stay with the
     // working session. Preserve the older tile's layout and user preferences.
-    for (const key of ['x', 'y', 'audio', 'screenLayout', 'displayScales', 'windowDisplayModes', 'encodings'])
+    for (const key of ['x', 'y', 'audio', 'screenLayout', 'displayScales', 'localFactors', 'windowDisplayModes', 'encodings'])
       if (previous[key] !== undefined) working[key] = JSON.parse(JSON.stringify(previous[key]));
     if (working.screens && previous.screens) for (const screen of working.screens) {
       const saved = previous.screens.find(item => item.id === screen.id || item.number === screen.number);

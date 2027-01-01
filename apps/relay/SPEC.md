@@ -106,9 +106,9 @@ system ultimately uses.
   decodes in its worker with either viewer presenting the pixels. Keep missing
   dependencies grayed out and explain the client, viewer, decoder and limitations
   in the dropdown and tile hover details.
-- Use the shared display-size choices below. RDP requests the local monitor
-  resolution for edge Local. Windowed Local requests its logical content size
-  at 100% RDP scaling when dynamic resolution is available. Otherwise it fits
+- Use the shared display-size choices below. Local divides the monitor or window
+  content backing dimensions by the selected factor. RDP defaults to the display
+  scale for logical dimensions at 100% RDP scaling when resizing is available. Otherwise it fits
   the existing image and explains the fallback when the user selects Local.
 - Forward remote cursor shapes, including resize and text-selection cursors.
 - Report authentication and certificate failures distinctly. A changed server
@@ -354,7 +354,7 @@ nothing on unsupported systems.
 
 Edge views offer **Local, Native 1×, Native 2×, Fit**:
 
-- **Local** is the default. Request the local display's pixel dimensions when
+- **Local** is the default. Request the local display's pixel dimensions divided by the Local factor when
   supported. If the received desktop fits within the display's backing pixels,
   enlarge it proportionally until one dimension fills the screen. An exact
   match stays at 1×, including above 4K. For larger desktops, use the Native
@@ -385,8 +385,10 @@ than discard the connection and its taskbar entry.
 The windowed connection dialog and toolbar offer **Local** and **Fit**, independent
 of the edge/workspace selection:
 
-- **Local** is the default. Request remote resolution matching the window's
-  content area, excluding its toolbar; update that request after resizing. Allow
+- **Local** is the default. Divide the window's content pixels, excluding
+  its toolbar, by the Local factor. Update the request after resizing. Hold
+  Local to choose 2×, 1.75×, 1.5×, 1.25× or 1×. Share this setting with edge
+  Local for the same remote and protocol. Allow
   arbitrary window proportions while the server matches the request.
 - If Local is unsupported or the remote does not match the request, use **Fit**
   and indicate that effective mode. Preserve the Local preference for a new

@@ -1810,7 +1810,8 @@ controller tests cover the shared Android/iOS logic. Live Windows/mobile builds
 and end-to-end RDP login through both routes have not been validated in this pass.
 
 Windowed remotes use Local (default) or Fit, independently of edge display
-settings. Local requests the window content dimensions; unavailable or ignored
+settings. Hold Local to select a divisor for the window content or edge
+monitor pixels. The same choice is available beside Display size. Unavailable or ignored
 requests fall back to Fit without reconnecting. The effective choice appears in
 the toolbar. 1:1 is available only when the complete native-sized window fits the
 monitor work area and clicking it would change the size. It is omitted when

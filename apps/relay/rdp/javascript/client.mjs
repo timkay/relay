@@ -170,6 +170,14 @@ class RdpConnection {
           partialChannel:!!this.session.dynamic.wire.pending,
           previousPendingBytes:progress, completeGraphicsBytes:graphics?.graphicsBytes || 0,
         };
+        // A failed GNOME greeter can leave the broker active without GFX.
+        // RDP cannot tell us the installed or loaded driver version.
+        const frame = error.firstFrame;
+        const unix = this.session.serverCapabilities?.osMajorType === 4;
+        if ((unix || (redirection && !this.session.serverCapabilities?.osMajorType)) && frame.activationComplete && !frame.graphicsChannelOpen &&
+            frame.capabilities === 'unconfirmed' && !frame.partialChannel && !frame.completeGraphicsBytes &&
+            !frame.pendingGraphicsBytes && !frame.frameStarted && !frame.surfaces && !extensions)
+          error.message += '. On Ubuntu, check for an NVIDIA kernel driver mismatch. A reboot may be required after an update.';
       }
       this.fail(error, true);
     };

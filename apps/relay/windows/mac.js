@@ -207,7 +207,7 @@ export class Adapter extends MacWebViewAdapter {
     const monitor = this.screenForWindow(app.window), rectangle = [['f64', 'f64'], ['f64', 'f64']];
     const bounds = new Float64Array(monitor.frame.returns(rectangle)());
     const scale = monitor.f64.backingScaleFactor();
-    return {width: Math.round(bounds[2] * scale), height: Math.round(bounds[3] * scale)};
+    return {width: Math.round(bounds[2] * scale), height: Math.round(bounds[3] * scale), backingScale:scale};
   }
   wallpaperPath() {
     const objc = this.wallpaperObjc ??= Native.library('/usr/lib/libobjc.A.dylib');

@@ -162,7 +162,7 @@ export class CropWindow extends WebViewWindow {
     else if (message.action === 'window-display-state' && this.record.windowed) this.displayState(message);
     else if (message.action === 'close') this.onClosed();
     else if (message.action === 'native-size') this.nativeSize();
-    else if (message.action === 'display-mode' && this.record.windowed) this.setDisplayMode(message.mode);
+    else if (message.action === 'display-mode' && this.record.windowed) this.setDisplayMode(message.mode, message.factor);
     else if (message.action === 'quit') this.parent.quit();
     else if (message.action === 'top') {
       this.state.top = !this.state.top;
@@ -209,7 +209,7 @@ export class CropWindow extends WebViewWindow {
     return {x:Math.round(desktop.x+x+(this.record.bounds.x-region.x)*scale),
       y:Math.round(desktop.y+y+(this.record.bounds.y-region.y)*scale)};
   }
-  setDisplayMode(mode) {
+  setDisplayMode(mode, factor) {
     if (!['local','fit'].includes(mode)) return;
     if (!this.record.windowed) return;
     // RDP's live connection is a copy with its resolved decoder choice.
@@ -217,12 +217,16 @@ export class CropWindow extends WebViewWindow {
     const computer = this.parent.computers.find(item => item.id === this.owner.computer.id);
     if (!computer) return;
     const backend = this.owner.computer.backend;
+    if (factor !== undefined) {
+      if (mode !== 'local' || !globalThis.RelaySizing.localFactors.includes(factor)) return;
+      computer.localFactors = {...computer.localFactors,[backend]:factor};
+    }
     computer.windowDisplayModes = {...computer.windowDisplayModes,[backend]:mode};
     this.parent.writeText(`${this.parent.directory}/computers.json`,JSON.stringify(this.parent.computers) + '\n');
     this.displayResult = null;
     this.parent.updateViewerLayouts();
     this.owner.send({windowDisplayReset:true});
-    this.parent.notify({remoteDisplayMode:{id:computer.id,backend,mode}});
+    this.parent.notify({remoteDisplayMode:{id:computer.id,backend,mode,factor}});
   }
   scalesDesktop() {
     const computer = this.owner.computer;

@@ -23,12 +23,24 @@
     if (windowed) return fit;
     return imageScale(fit * pixelRatio, edgeMode(computer), reduction(computer, size)) / pixelRatio;
   }
+  const localFactors = [2, 1.75, 1.5, 1.25, 1];
+  function localFactor(computer, ratio) {
+    const factor = computer?.localFactors?.[backend(computer)];
+    if (localFactors.includes(factor)) return factor;
+    return backend(computer) === 'rdp' ? ratio : 1;
+  }
+  function localResolution(computer, pixels, ratio = 1) {
+    const factor = localFactor(computer, ratio);
+    if (factor === 1) return pixels;
+    return {width:Math.round(pixels.width / factor), height:Math.round(pixels.height / factor)};
+  }
   function initialResolution(computer, local, windowed = false) {
     // RDP has a client-negotiated desktop. Keep its starting dimensions apart
     // from the latest frame size, which Local changes on every window resize.
     if (backend(computer) === 'rdp')
-      return windowed || edgeMode(computer) !== 'local' ? computer.nativeResolutions?.rdp || local : local;
+      return windowed || edgeMode(computer) !== 'local' ? computer.nativeResolutions?.rdp || local :
+        local && localResolution(computer, local, local.backingScale);
     return edgeMode(computer) !== 'local' && computer.resolution || local;
   }
-  globalThis.RelaySizing = {selection, reduction, edgeMode, windowMode, canResize, imageScale, scale, initialResolution};
+  globalThis.RelaySizing = {localFactors, localFactor, localResolution, selection, reduction, edgeMode, windowMode, canResize, imageScale, scale, initialResolution};
 })();

@@ -68,7 +68,13 @@
   }, true);
   let handshakeTimer, pendingSize, preview, frameReady = false;
   let displayResizeTimer, localDesktopSize, requestedDesktopSize, rdpDisplayAvailable = false;
-  let previousEdgeMode, windowPreference;
+  let previousEdgeMode, windowPreference, monitorPixels, monitorRatio;
+  function setMonitor(display) {
+    monitorRatio = display?.scale ?? (devicePixelRatio || 1);
+    monitorPixels = {width:Math.round((display?.width || screen.width) * monitorRatio),
+      height:Math.round((display?.height || screen.height) * monitorRatio)};
+    localDesktopSize = RelaySizing.localResolution(computer, monitorPixels, monitorRatio);
+  }
   let windowResizeTimer, windowResizeFailed = false;
   let windowSizingState;
   let windowViewportReady = false;
@@ -110,8 +116,10 @@
   }
   function requestDesktopSize(size) {
     if (!size || size.width < 64 || size.height < 64) return;
-    const width = Math.min(8192, Math.max(computer.backend === 'rdp' ? 200 : 64, Math.round(size.width)));
-    const height = Math.min(8192, Math.max(computer.backend === 'rdp' ? 200 : 64, Math.round(size.height)));
+    const maximum = computer.backend === 'rdp' && computer.encodings?.rdp === 'JavaScript' ? 4096 : 8192;
+    const minimum = computer.backend === 'rdp' ? 200 : 64;
+    const width = Math.min(maximum, Math.max(minimum, Math.round(size.width)));
+    const height = Math.min(maximum, Math.max(minimum, Math.round(size.height)));
     if (requestedDesktopSize?.width === width && requestedDesktopSize?.height === height) return;
     requestedDesktopSize = {width,height};
     if (windowed && globalThis.RelaySizing.windowMode(computer) === 'local') {
@@ -133,7 +141,7 @@
     clearTimeout(displayResizeTimer);
     if (windowed) {
       if (!windowViewportReady) return;
-      const preference = globalThis.RelaySizing.windowMode(computer);
+      const preference = RelaySizing.windowMode(computer) + '/' + RelaySizing.localFactor(computer, devicePixelRatio || 1);
       if (windowPreference !== preference) {
         windowPreference = preference;
         windowResizeFailed = false;
@@ -155,10 +163,10 @@
         if (globalThis.RelaySizing.windowMode(computer) === 'fit') {
           requestDesktopSize(rfb.nativeDesktopSize);
         } else {
-          // RDP requests 100% desktop scaling. Use logical window dimensions
-          // so a Retina backing store doesn't halve text and controls.
-          const ratio = computer.backend === 'rdp' ? 1 : devicePixelRatio || 1;
-          requestDesktopSize({width:innerWidth * ratio,height:(innerHeight - (customHeader ? 40 : 0)) * ratio});
+          const ratio = devicePixelRatio || 1;
+          requestDesktopSize(RelaySizing.localResolution(computer, {
+            width:innerWidth * ratio, height:(innerHeight - (customHeader ? 40 : 0)) * ratio
+          }, ratio));
         }
       } else {
         const mode = displayMode(computer);
@@ -211,6 +219,18 @@
     deferredModifiers = [];
   }
   function keyInput(event, native = false) {
+    if (!sizes.hidden) {
+      event.preventDefault?.();
+      event.stopImmediatePropagation?.();
+      if (native ? event.down : event.type === 'keydown') {
+        const key = native ? event.symbol : event.key;
+        if (key === 'Escape' || key === 0xff1b || key === 'Tab') { closeSizes(); canvas.focus(); }
+        else if (key === 'ArrowDown' || key === 0xff54) (document.activeElement.nextElementSibling || sizes.firstElementChild).focus();
+        else if (key === 'ArrowUp' || key === 0xff52) (document.activeElement.previousElementSibling || sizes.lastElementChild).focus();
+        else if (key === 'Enter' || key === ' ' || key === 0xff0d || key === 32) sizes.querySelector(':focus')?.click();
+      }
+      return;
+    }
     if (!native && event.type === 'keypress') {
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
@@ -289,8 +309,59 @@
     cropMenuButton.setAttribute('aria-expanded', 'false');
     host('crop-selection', {active:true});
   }
-  for (const mode of ['local','fit'])
-    document.getElementById('display-'+mode).onclick = () => host('display-mode',{mode});
+  const localButton = document.getElementById('display-local');
+  const sizes = document.getElementById('local-sizes');
+  let holdTimer, heldLocal = false;
+  function closeSizes() {
+    clearTimeout(holdTimer);
+    sizes.hidden = true;
+    localButton.setAttribute('aria-expanded','false');
+  }
+  function openSizes() {
+    if (!windowed || !RelaySizing.canResize(computer)) return;
+    keyboard.release();
+    const selected = RelaySizing.localFactor(computer, devicePixelRatio || 1);
+    for (const button of sizes.children)
+      button.setAttribute('aria-checked', String(Number(button.value) === selected));
+    sizes.style.right = Math.max(4,innerWidth - localButton.getBoundingClientRect().right) + 'px';
+    sizes.hidden = false;
+    localButton.setAttribute('aria-expanded','true');
+    (sizes.querySelector('[aria-checked=true]') || sizes.firstElementChild).focus();
+  }
+  for (const factor of RelaySizing.localFactors) {
+    const button = document.createElement('button');
+    button.setAttribute('role','menuitemradio');
+    button.value = factor;
+    button.textContent = factor + '×';
+    button.onclick = () => {
+      closeSizes();
+      canvas.focus();
+      host('display-mode',{mode:'local',factor});
+    };
+    sizes.append(button);
+  }
+  localButton.onpointerdown = event => {
+    if (event.button !== 0) return;
+    heldLocal = false;
+    if (!RelaySizing.canResize(computer)) return;
+    localButton.setPointerCapture(event.pointerId);
+    holdTimer = setTimeout(() => { heldLocal = true; openSizes(); }, 450);
+  };
+  localButton.onpointerup = localButton.onlostpointercapture = () => clearTimeout(holdTimer);
+  localButton.onpointercancel = closeSizes;
+  localButton.oncontextmenu = event => { event.preventDefault(); openSizes(); };
+  localButton.onclick = event => {
+    if (!heldLocal || !event.detail) {
+      closeSizes();
+      host('display-mode',{mode:'local'});
+    }
+    heldLocal = false;
+  };
+  document.getElementById('display-fit').onclick = () => host('display-mode',{mode:'fit'});
+  document.addEventListener('pointerdown', event => {
+    if (!sizes.contains(event.target) && !localButton.contains(event.target)) closeSizes();
+  }, true);
+  window.addEventListener('blur', closeSizes);
   document.getElementById('crop-native-size').onclick = () => host('native-size');
   document.getElementById('window-native-size').onclick = () => host('native-size');
   cropMenuButton.onclick = () => {
@@ -319,7 +390,10 @@
     for (const mode of ['local','fit'])
       document.getElementById('display-'+mode).setAttribute('aria-pressed',String(settings.displayMode === mode));
     document.getElementById('display-fit').disabled = settings.fitAvailable === false;
-    document.getElementById('display-local').title = 'Local: request remote to match window resolution' + (settings.displayReason ? '\n' + settings.displayReason : '');
+    const resizable = RelaySizing.canResize(computer);
+    if (resizable) localButton.setAttribute('aria-haspopup','menu');
+    else localButton.removeAttribute('aria-haspopup');
+    localButton.title = (resizable ? 'Local · Hold to choose scale' : 'Local') + (settings.displayReason ? '\n' + settings.displayReason : '');
     const nativeSize = document.getElementById('window-native-size');
     nativeSize.hidden = !windowed || !settings.nativeSizeVisible;
     const nativeSizeWrap = document.getElementById('window-native-size-wrap');
@@ -662,6 +736,12 @@
   };
   for (const type of ['keydown', 'keyup', 'keypress']) document.addEventListener(type, event => {
     if (!visible) return;
+    if (event.target === localButton && event.key === 'ArrowDown' && sizes.hidden) {
+      event.preventDefault();
+      if (type === 'keydown') openSizes();
+      return;
+    }
+    if (event.target.closest?.('#display-mode') && ['Enter',' '].includes(event.key)) return;
     keyInput(event);
   }, true);
   window.addEventListener('blur', () => {
@@ -815,9 +895,7 @@
     if (typeof message.rdpOptionLetters === 'boolean' && computer?.backend === 'rdp')
       keyboard.rdpOptionLetters = message.rdpOptionLetters;
     if (message.displaySize) {
-      const remoteDisplaySize = message.displaySize;
-      const ratio = remoteDisplaySize.scale ?? (devicePixelRatio || 1);
-      localDesktopSize = {width:remoteDisplaySize.width * ratio,height:remoteDisplaySize.height * ratio};
+      setMonitor(message.displaySize);
       if (globalThis.RelaySizing.canResize(computer) && !sourceCrop && displayMode(computer) === 'local')
         requestDesktopSize(localDesktopSize);
     }
@@ -834,7 +912,7 @@
       entrySequence++; moving = false;
       sourceCrop = message.sourceCrop?.bounds || null;
       windowed = !!message.sourceCrop?.windowed;
-      if (!windowed) showSizingNotice();
+      if (!windowed) { closeSizes(); showSizingNotice(); }
       windowViewportReady = message.sourceCrop?.settings?.viewportReady === true;
       customHeader = windowed && message.sourceCrop?.customHeader === true;
       document.body.classList.toggle('windowed',windowed);
@@ -922,9 +1000,7 @@
       encodingOverlay.hidden = message.init.showEncoding !== true;
       encodingOverlay.textContent = 'Waiting for frames…';
       const Client = computer.backend === 'apple' ? window.RelayAppleRFB : window.RelayRSARFB;
-      const display = message.init.displaySize;
-      const displayRatio = display?.scale ?? (devicePixelRatio || 1);
-      localDesktopSize = {width:Math.round((display?.width || screen.width) * displayRatio),height:Math.round((display?.height || screen.height) * displayRatio)};
+      setMonitor(message.init.displaySize);
       previousEdgeMode = displayMode(computer);
       const attached = !message.init.detached;
       requestedDesktopSize = attached && previousEdgeMode === 'local' ? {...localDesktopSize} : null;
@@ -1048,6 +1124,7 @@
       // Tiles retain Auto/the user's decoder selection. The live transport
       // carries the resolved implementation used for resize and video support.
       computer = {...tile, encodings:message.connection?.encodings || computer.encodings};
+      if (monitorPixels) localDesktopSize = RelaySizing.localResolution(computer, monitorPixels, monitorRatio);
       connected = message.layout.connected;
       sleeping = message.layout.sleeping || [];
       if (visible && computer.connectionId && !connected.includes(computer.id)) {
@@ -1086,6 +1163,7 @@
       nativeVisible = message.nativeVisibility; updateReception();
     }
     if (message.conceal) {
+      closeSizes();
       resetEdges();
       entrySequence++;
       waitingForViewport = null;

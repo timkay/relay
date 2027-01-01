@@ -17,7 +17,8 @@ export class LocalDesktop {
     this.nextPoll = Date.now() + 2000;
     try {
       const resolution = this.app.adapter.localScreenSize(this.app);
-      if (!this.resolution || this.resolution.width !== resolution.width || this.resolution.height !== resolution.height) {
+      if (!this.resolution || this.resolution.width !== resolution.width || this.resolution.height !== resolution.height ||
+          this.resolution.backingScale !== resolution.backingScale) {
         this.resolution = resolution; this.app.send({localComputer: {resolution}});
       }
     } catch (_) { /* Keep the last monitor size during a display transition. */ }

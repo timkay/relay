@@ -15,12 +15,14 @@ export function computers(value) {
     if (!['vnc', 'rdp', 'none'].includes(item.protocol)) throw Error('Unsupported remote protocol');
     const backend = item.protocol === 'rdp' ? 'rdp' : item.backend || 'vnc';
     if (!['vnc', 'apple', 'rdp'].includes(backend)) throw Error('Unsupported connection mode');
-    const displayScales = {}, windowDisplayModes = {}, nativeResolutions = {};
+    const localFactors = {}, displayScales = {}, windowDisplayModes = {}, nativeResolutions = {};
     const encodings = {};
     for (const mode of ['vnc', 'apple', 'rdp']) {
       const nativeSize = item.nativeResolutions?.[mode];
       if (nativeSize && [nativeSize.width,nativeSize.height].every(value => Number.isInteger(value) && value >= 64 && value <= 8192))
         nativeResolutions[mode] = {width:nativeSize.width,height:nativeSize.height};
+      const factor = item.localFactors?.[mode];
+      if (globalThis.RelaySizing.localFactors.includes(factor)) localFactors[mode] = factor;
       const scale = item.displayScales?.[mode];
       if ([-1, 0, 1, 2].includes(scale)) displayScales[mode] = scale;
       const windowMode = item.windowDisplayModes?.[mode];
@@ -68,7 +70,7 @@ export function computers(value) {
         nameSource: ['netbios', 'mdns'].includes(item.discovery.nameSource) ? item.discovery.nameSource : undefined,
         sharing: Array.isArray(item.discovery.sharing) ? [...new Set(item.discovery.sharing.filter(protocol => ['vnc', 'rdp'].includes(protocol)))] : []} : undefined;
     const identity = globalThis.RelayComputerIdentity.evidence(item);
-    result.push({identity, audio: item.audio !== false, screens, screenLayout: item.screenLayout !== false, credentials, serverKey, rdpKeys, security, discovery, discovered: item.discovered === true, lastAddress, resolution, backend, username, displayScales, windowDisplayModes, nativeResolutions, encodings, id: item.id, name: String(item.name || item.host).slice(0, 100), hostname: typeof item.hostname === 'string' ? item.hostname.slice(0, 253) : item.name || item.host, manualAddress: item.manualAddress === true, host: item.host, port: item.port, protocol: item.protocol, x: item.x, y: item.y});
+    result.push({identity, audio: item.audio !== false, screens, screenLayout: item.screenLayout !== false, credentials, serverKey, rdpKeys, security, discovery, discovered: item.discovered === true, lastAddress, resolution, backend, username, localFactors, displayScales, windowDisplayModes, nativeResolutions, encodings, id: item.id, name: String(item.name || item.host).slice(0, 100), hostname: typeof item.hostname === 'string' ? item.hostname.slice(0, 253) : item.name || item.host, manualAddress: item.manualAddress === true, host: item.host, port: item.port, protocol: item.protocol, x: item.x, y: item.y});
   }
   for (const tile of globalThis.RelayDisplays.tiles(result)) {
     const cell = `${tile.x},${tile.y}`;

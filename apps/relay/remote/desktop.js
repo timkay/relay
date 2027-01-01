@@ -400,6 +400,13 @@
         !apple && !rdp && selectedScreen() ? selectedScreen().scale ?? current?.displayScales?.vnc ?? 0 :
         current?.displayScales?.[byId('remote-mode').value] ?? 0;
       if (!scale.value) scale.value = '0';
+      const factor = byId('local-factor'), backend = byId('remote-mode').value;
+      delete factor.dataset.edited;
+      factor.replaceChildren(...globalThis.RelaySizing.localFactors.map(value => new Option(value + '×', value)));
+      const selected = globalThis.RelaySizing.localFactor({backend,localFactors:current?.localFactors}, devicePixelRatio || 1);
+      if (!globalThis.RelaySizing.localFactors.includes(selected)) factor.add(new Option('Auto', ''));
+      factor.value = globalThis.RelaySizing.localFactors.includes(selected) ? selected : '';
+      factor.disabled = !apple && !rdp || scale.value !== '0';
       scale.title = windowed ? 'Local requests a desktop matching the window, falling back to Fit if unavailable. Fit scales the existing desktop.' :
         'Local requests this display size and enlarges smaller desktops to fit. Native keeps the selected scale when possible. Fit scales up or down.';
       byId('remote-audio-row').hidden = false;
@@ -430,6 +437,8 @@
     }
     function saveDisplayChoice(computer) {
       const backend = byId('remote-mode').value, value = Number(byId('remote-scale').value);
+      if (byId('local-factor').dataset.edited)
+        computer.localFactors = {...computer.localFactors,[backend]:Number(byId('local-factor').value)};
       if (connectionWindowed()) {
         computer.windowDisplayModes = {...computer.windowDisplayModes,[backend]:value === 0 ? 'local' : 'fit'};
       } else {
@@ -1164,7 +1173,15 @@
       validateCredentials();
       checkRdpCertificate();
     };
+    byId('local-factor').onchange = () => {
+      if (!current) { byId('local-factor').dataset.edited = 'true'; return; }
+      const backend = byId('remote-mode').value;
+      current.localFactors = {...current.localFactors,[backend]:Number(byId('local-factor').value)};
+      save();
+    };
     byId('remote-scale').onchange = () => {
+      byId('local-factor').disabled = byId('remote-scale').value !== '0' ||
+        !['rdp','apple'].includes(byId('remote-mode').value);
       if (!current) return;
       saveDisplayChoice(current);
       save(); render();
@@ -1493,9 +1510,10 @@
           if (computer) computer.nativeResolutions = {...computer.nativeResolutions,[backend]:size};
         }
         if (message.remoteDisplayMode) {
-          const {id,backend,mode} = message.remoteDisplayMode;
+          const {id,backend,mode,factor} = message.remoteDisplayMode;
           const computer = computers.find(item => item.id === id);
           if (computer) {
+            if (factor !== undefined) computer.localFactors = {...computer.localFactors,[backend]:factor};
             computer.windowDisplayModes = {...computer.windowDisplayModes,[backend]:mode};
             if (current?.id === id) connectionMode();
             render();

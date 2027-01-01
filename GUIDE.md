@@ -105,6 +105,10 @@ On desktop, each tile remembers up to five approved certificates per IP address 
 
 Before accepting a new or changed certificate, hover over **Accept key** and compare the entire SHA-256 fingerprint with the one shown by the server through a trusted channel. Approving a sixth key removes the least recently used one. Authentication refreshes recency. Checking a certificate or declining it leaves the list unchanged. Removing the tile removes its saved certificates.
 
+## Ubuntu login screen fails to appear
+
+If RDP activates but the graphics channel never opens, Relay may suggest checking the NVIDIA kernel driver. RDP does not report the server’s driver versions. On Ubuntu with NVIDIA, compare the running version from `cat /sys/module/nvidia/version` with the installed version from `modinfo -F version nvidia`. Check the system journal for an NVIDIA API mismatch and a GNOME Shell EGL failure at the connection time. When an update left the older kernel driver loaded, save work and arrange a reboot with a way to regain remote access.
+
 ## Connection continuity
 
 **Wake a sleeping computer.** When Relay knows the hardware address and has a usable LAN route, it sends a Wake-on-LAN packet as it starts connecting. The remote computer and its network adapter must support wake and have it enabled. Browsing the list of computers leaves sleeping devices alone.
@@ -150,6 +154,10 @@ In **Settings → Themes**, check **Apply to** before changing the appearance. C
 | The remote’s existing desktop layout | **Fit** | Scales the picture proportionally. Extra space can appear around the image in a maximized window. |
 | A pixel-level view | **Native 1×** in edge mode | Preserves the remote resolution and shows one remote pixel per local pixel when space permits. |
 | A large desktop on a smaller screen | **Native 2×** in edge mode | Halves the displayed width and height, then reduces further if necessary. |
+
+Hold **Local** on the window toolbar to choose **2×**, **1.75×**, **1.5×**, **1.25×** or **1×**. A short click switches back to Local with your saved size. You can also choose the scale beside **Display size** in the connection dialog. The same scale applies to Local in both edge and windowed views on that computer and protocol.
+
+A higher number makes text and controls larger. For example, with 3000 × 1800 available pixels, 2× requests 1500 × 900 and 1.5× requests 2000 × 1200. RDP defaults to 2× on a 2× Retina display. The remote must support resizing. Protocol limits and rounding can affect the final dimensions.
 
 Relay saves edge and windowed choices separately. In a window, **1:1** appears when the native image and window controls fit on the monitor and the action would change the size.
 

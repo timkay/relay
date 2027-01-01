@@ -97,13 +97,15 @@ The connection dialog remembers encoding preferences per computer and mode.
 Edge and windowed display preferences are independent. Relay saves both per
 protocol in `computers.json`. Edge `displayScales` uses 0 for Local, 1 and 2
 for explicit Native reductions and -1 for Fit. Local requests the monitor's
-pixel size where supported. A smaller desktop expands proportionally to the
+backing size divided by the selected factor where supported. A smaller desktop expands proportionally to the
 first screen boundary. Larger images follow the Native reduction rules in
 [SPEC.md](../SPEC.md). Fit always scales the existing image to fit.
 
 Windowed `windowDisplayModes` defaults to Local. The request excludes the
-toolbar and uses logical content dimensions for 100% RDP scaling and backing
-pixels for Apple. Native RDP needs the server's Display Control channel.
+toolbar. Hold Local or use the connection dialog to set `localFactors` per
+backend. The five divisors range from 2× to 1× in 0.25 steps. An absent
+factor follows the display scale for RDP and uses 1× for Apple. Fit and
+Native ignore this setting. Native RDP needs the server's Display Control channel.
 When Local is unavailable or times out, Relay indicates Fit and keeps the
 Local preference for reconnect. Maximizing fits the picture inside the system
 work area. Pixel crops and mobile zoom and pan are independent.

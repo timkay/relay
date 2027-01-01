@@ -30,6 +30,13 @@ body.passing-edges > .edge-strip{pointer-events:none;opacity:.22}
 #display-mode{margin-inline-end:8px;display:flex;flex-shrink:0;border:.8px solid var(--theme-border);border-radius:3.2px;overflow:hidden}
 #window-toolbar #display-mode button{display:grid;place-items:center;width:24px;height:19.2px;padding:1.6px;color:var(--theme-muted);border-radius:0;margin:0}
 #window-toolbar #display-mode button[aria-pressed="true"]{color:var(--theme-text);background:color-mix(in srgb,var(--theme-accent) 25%,var(--theme-surface))!important}
+#window-toolbar #display-mode #display-local{width:36px;display:flex;justify-content:center;align-items:center;gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}
+#display-local[aria-haspopup]::after{content:'▾';font-size:10px}
+#local-sizes:not([hidden]){position:fixed;z-index:30;top:40px;max-height:calc(100vh - 48px);overflow:auto;min-width:114px;background:var(--theme-surface,Canvas);color:var(--theme-text,CanvasText);border:1px solid var(--theme-border,GrayText);border-radius:7px;box-shadow:0 4px 16px #0004;padding:4px}
+#local-sizes button{display:flex;width:100%;padding:6px 10px;gap:8px;border:0;border-radius:4px;background:transparent;color:inherit;font:14px system-ui;cursor:pointer}
+#local-sizes button::before{content:'';width:16px}
+#local-sizes button[aria-checked=true]::before{content:'✓'}
+#local-sizes button:is(:hover,:focus-visible){background:Highlight;color:HighlightText}
 #display-mode button:disabled{opacity:.4}
 #display-mode svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #window-native-size-wrap{display:flex;align-items:center;margin-inline:8px}
@@ -68,6 +75,7 @@ body:not(.custom-windowed) :is(.nicotine-resize-edge,[data-nicotine-window-borde
   </button>
 </div>
 </header>
+<div id="local-sizes" role="menu" aria-label="Local scale" hidden></div>
 <div id="crop-menu" data-native-menu role="menu" hidden>
 <button id="crop-select" role="menuitem">Crop…</button>
 <button id="crop-top" role="menuitemcheckbox" aria-checked="false" hidden>Always on top</button>
