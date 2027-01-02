@@ -106,7 +106,7 @@ export class QtRemoteAdapter extends QtWebViewAdapter {
         encoding: viewer.encodingChoice?.id, reason: JSON.stringify({...exit,
           lifetimeMs: Date.now() - this.openedAt, loaded: !!this.loaded, visible: !!this.visible,
           fullscreen: !!this.fullscreen, cropped: !!viewer.sourceCrop, controlError: this.controlError})});
-    }, app.directory + '/qt-viewer.log');
+    }, app.directory + '/qt-viewer.log', app.relayPreferences.qtAcceleration === true);
     return this.process.pid;
   }
   toggleMaximize() { this.window({maximize:true}); }

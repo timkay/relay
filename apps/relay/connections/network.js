@@ -1,3 +1,4 @@
+import { discoverProfiles, sshRoute } from './ssh.js';
 import { interfaces as localInterfaces } from '../../../js/nicotine/lan/adapter.js';
 import { neighbors } from '../../../js/network/neighbors/neighbors.js';
 import { nameQuery, nameReply } from './discovery-names.js';
@@ -44,8 +45,18 @@ export class Network extends NativeSockets {
     return this.neighborTable?.get(address) || '';
   }
 
+  openSSH(computer, stream) {
+    const route = sshRoute(this,computer);
+    if (computer.backend === 'apple' && !route.media && computer.encodings?.apple !== 'Zlib')
+      throw Error(route.mediaError || 'Configure an IPv4 media destination and SSH tunnel for Apple streaming');
+    this.open(computer.id,route.host,route.port,stream);
+    const channel = this.channels.get(computer.id);
+    channel.host = computer.host;
+    channel.port = computer.port;
+    channel.forward = route;
+  }
   connectViewer(computer, ready) {
-    const {host,port} = this.app.tailscale?.endpoint(computer) || computer;
+    const {host,port} = computer.sshHost ? computer : this.app.tailscale?.endpoint(computer) || computer;
     this.connectionOrigins ??= new Map();
     this.connectionOrigins.set(computer.id,computer.host);
     this.app.logProtocol?.(computer,{event:'connection-attempt',reason:host+':'+port});
@@ -57,7 +68,8 @@ export class Network extends NativeSockets {
       error: (detail, retryable = true) => this.app.notify({network: {
         id: computer.id, state: 'error', detail, retryable}}),
     };
-    if (computer.backend === 'rdp') this.openRdp({...computer, host, port, rdpPassword: computer.password}, stream);
+    if (computer.sshHost && computer.backend !== 'rdp') this.openSSH(computer,stream);
+    else if (computer.backend === 'rdp') this.openRdp({...computer, host, port, rdpPassword: computer.password}, stream);
     else this.open(computer.id, host, port, stream);
   }
   attachViewer(route, stream) {
@@ -88,7 +100,7 @@ export class Network extends NativeSockets {
     this.connectionOrigins ??= new Map();
     this.connectionOrigins.set(computer.id,computer.host);
     const prepared = this.channels.get(computer.id);
-    const endpoint=prepared?.stream?.awaitingViewer ? prepared : this.app.tailscale?.endpoint(computer) || computer;
+    const endpoint=prepared?.stream?.awaitingViewer ? prepared : computer.sshHost ? computer : this.app.tailscale?.endpoint(computer) || computer;
     const {host,port}=endpoint;
     // Bind the approved host keys to this attempt's actual transport route.
     let serverKey;
@@ -99,6 +111,11 @@ export class Network extends NativeSockets {
     if (computer.backend === 'rdp' && computer.encodings?.rdp === 'JavaScript') {
       this.javascriptRdp ??= new Map();
       this.javascriptRdp.get(computer.id)?.close();
+      if (computer.sshHost) {
+        const route = sshRoute(this,computer);
+        computer = {...computer,host:route.host,port:route.port,
+          serverKey:globalThis.RelayComputerIdentity.rdpServerKey(computer,route)};
+      }
       const client = new JavascriptRdp(this,computer,password);
       this.javascriptRdp.set(computer.id,client);
       return client.url;
@@ -111,7 +128,7 @@ export class Network extends NativeSockets {
     for (const channel of this.channels.values()) {
       if (channel.socketClosed) continue;
       if (channel.rdp) this.events.watch(channel.rdp.control, true, channel.rdp.commands.queue.length > 0);
-      this.events.watch(channel.socket, !channel.connecting && (!channel.stream || channel.stream.writable()), channel.connecting || !!channel.queue.length);
+      this.events.watch(channel.socket, !channel.connecting && (channel.ssh?.ready === false || !channel.stream || channel.stream.writable()), channel.connecting || !!channel.queue.length);
     }
   }
 
@@ -136,7 +153,7 @@ export class Network extends NativeSockets {
   openAddress(id, host, port, stream, address) {
     // Report the destination we just resolved, including when TCP subsequently
     // fails. The UI keeps this numeric address separate from the saved hostname.
-    if (!id.startsWith('service-probe:'))
+    if (!id.startsWith('service-probe:') && !this.app.computers?.some(item=>item.id===id && item.sshHost))
       this.app.send({remoteAddress: {id, host:this.connectionOrigins?.get(id)||host,
         address: [...new Uint8Array(address, 4, 4)].join('.')}});
     const socket = this.socket(1);
@@ -165,6 +182,17 @@ export class Network extends NativeSockets {
     else this.channels.get(id)?.rdp?.setDesktopSize(width,height);
   }
   openRdp(route, stream) {
+    if (route.sshHost) {
+      const {host,port} = sshRoute(this,route);
+      this.close(route.id);
+      const serverKey = globalThis.RelayComputerIdentity.rdpServerKey(route,{host,port});
+      const rdp = new RdpProcess(this,{...route,host,port,serverKey},stream);
+      this.channels.set(route.id,{socket:rdp.socket,host:route.host,port:route.port,queue:[],stream,rdp});
+      rdp.registered = true;
+      if (!stream.awaitingViewer) stream.connected();
+      this.watchSockets();
+      return;
+    }
     this.resolve(route.id,route.host,route.port,stream,address => this.openRdpAddress(route,stream,address));
   }
   probeRdpCertificate(host, port, done, useJavascript = false) {
@@ -218,6 +246,7 @@ export class Network extends NativeSockets {
     }
   }
   discoverTunnels() {
+    discoverProfiles(this);
     // Check local forwards even if the previous LAN scan is still running.
     const host = '127.0.0.1';
     // An open viewer already owns this forward. A second X.224 negotiation
@@ -285,6 +314,7 @@ export class Network extends NativeSockets {
     // A quiet or sleeping Mac may answer through the OS name service without
     // replying to our multicast socket. Verify route hints before deduping.
     for (const computer of this.app.computers || []) {
+      if (computer.sshHost) continue;
       const name = computer.host.toLowerCase().replace(/\.$/, '');
       if (!name.endsWith('.local')) continue;
       const id = 'discovery-forward:' + name;
@@ -327,13 +357,14 @@ export class Network extends NativeSockets {
     } catch { this.close(id); }
   }
   probeService(computer,port,lanProbe=false) {
-    const id='service-probe:'+computer.address+':'+port;
+    const address = computer.sshHost ? '127.0.0.1' : computer.address;
+    const id='service-probe:'+address+':'+port;
     if (this.channels.has(id)) return;
     try {
-      this.open(id,computer.address,port);
+      this.open(id,address,port);
       const channel=this.channels.get(id);
-      channel.probeComputer=computer; channel.probePort=port; channel.lanProbe=lanProbe;
-      channel.deadline=Date.now()+(lanProbe?1000:2000);
+      channel.probeComputer=computer; channel.probePort=computer.sshHost ? computer.port : port; channel.lanProbe=lanProbe;
+      channel.deadline=Date.now()+(computer.sshHost ? 10000 : lanProbe?1000:2000);
       channel.probeBytes=new Uint8Array();
       channel.probeProtocol = port === 3389 || computer.protocol === 'rdp' ? 'rdp' : 'vnc';
       if (channel.probeProtocol === 'rdp') this.writeBytes(id, rdpProbe);
@@ -456,14 +487,14 @@ export class Network extends NativeSockets {
     }
   }
 
-  stopRdpWorker(pid) {
+  stopWorker(pid) {
     this.api.kill(pid, 15);
     this.stoppingWorkers ??= new Map();
     this.stoppingWorkers.set(pid, performance.now() + 1000);
-    this.reapRdpWorkers();
+    this.reapWorkers();
   }
 
-  reapRdpWorkers(shutdown = false) {
+  reapWorkers(shutdown = false) {
     if (!this.stoppingWorkers?.size) return;
     const status = new Int32Array(1);
     for (const [pid, deadline] of this.stoppingWorkers) {
@@ -478,7 +509,7 @@ export class Network extends NativeSockets {
   }
 
   drain(readySocket) {
-    this.reapRdpWorkers();
+    this.reapWorkers();
     for (const [id,client] of this.javascriptRdp || []) {
       client.poll();
       if (client.closed) this.javascriptRdp.delete(id);
@@ -510,6 +541,7 @@ export class Network extends NativeSockets {
           } else if (Date.now() > channel.deadline) throw Error('Hostname lookup timed out for ' + channel.host);
           continue;
         }
+        if (channel.ssh && !channel.ssh.ready) { channel.ssh.poll(channel); continue; }
         channel.rdp?.poll();
         if (channel.rdp?.certificate) {
           const fingerprint = channel.rdp.certificate;
@@ -581,6 +613,13 @@ export class Network extends NativeSockets {
                 const owners = tailscalePeer ? Object.keys(this.app.tailscale.links)
                   .filter(id => this.app.tailscale.links[id].peer === tailscalePeer) : [];
                 const backend = protocol === 'vnc' ? vncBackend(data) : 'rdp';
+                if (channel.probeComputer.sshHost) {
+                  this.app.send({serviceReply:{protocol,port:channel.probePort,owners:[channel.probeComputer.id]},
+                    discoveredComputer:{...channel.probeComputer,backend,
+                    discovery:{...channel.probeComputer.discovery,complete:true,sharing:[protocol]}}});
+                  this.close(id);
+                  break;
+                }
                 this.app.send({serviceReply:{address, protocol, backend, port:channel.probePort, owners}});
                 this.nameDiscovered({...channel.probeComputer,
                   port:channel.probePort, protocol,
@@ -611,7 +650,7 @@ export class Network extends NativeSockets {
         if (error.retryable !== false) this.app.tailscale?.failed(id,channel.host,channel.port);
         this.close(id);
         if (channel.probeId || channel.probeComputer || channel.reverseLookup || channel.nameLookup) continue;
-        const detail = channel.host + ':' + channel.port + ': ' + error.message;
+        const detail = channel.ssh ? error.message : channel.host + ':' + channel.port + ': ' + error.message;
         if (channel.stream) channel.stream.error(detail, error.retryable);
         else this.app.send({network: {id, state: 'error', detail: error.message}});
       }
@@ -623,6 +662,7 @@ export class Network extends NativeSockets {
     this.javascriptRdp?.get(id)?.close();
     this.javascriptRdp?.delete(id);
     const channel = this.channels.get(id);
+    channel?.ssh?.close();
     channel?.rdp?.close();
     channel?.lookup?.cancel();
     if (channel && !channel.socketClosed) this.closeSocket(channel.socket);
@@ -638,7 +678,7 @@ export class Network extends NativeSockets {
     for (const client of this.javascriptRdp?.values() || []) client.close();
     this.javascriptRdp?.clear();
     for (const id of [...this.channels.keys()]) this.close(id);
-    this.reapRdpWorkers(true);
+    this.reapWorkers(true);
     this.lookupLoop?.close();
   }
 }

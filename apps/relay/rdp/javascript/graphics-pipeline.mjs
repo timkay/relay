@@ -46,6 +46,7 @@ export class GraphicsPipeline {
         this.write = write; this.decoder = new Zgfx(); this.frames = 0; this.frame = undefined;
         this.pendingFrames = []; this.selectedAvc = false; this.selected444 = false;
         const offers = this.avc444 ? [[AVC444_VERSION,0x40],[AVC_VERSION,0x12],[VERSION,2]] : this.avc420 ? [[AVC_VERSION, 0x12], [VERSION, 2]] : [[VERSION, 2]];
+        this.offers = offers;
         const caps = new Uint8Array(2 + offers.length * 12), view = new DataView(caps.buffer);
         view.setUint16(0, offers.length, true);
         offers.forEach(([version, flags], index) => {
@@ -106,10 +107,13 @@ export class GraphicsPipeline {
       require(12);
       const version = view.getUint32(0,true), flags = view.getUint32(8,true);
       if (bytes.length !== 12 || view.getUint32(4,true) !== 4 ||
-          !(version === VERSION && flags === 2 ||
-            this.avc420 && version === AVC_VERSION && [2, 0x12].includes(flags) ||
+          !(version === VERSION && (flags & ~2) === 0 ||
+            this.avc420 && version === AVC_VERSION && (flags & ~0x12) === 0 ||
             this.avc444 && version === AVC444_VERSION && [0,0x20,0x40].includes(flags)))
-        throw Error('Server selected unadvertised RDP graphics capabilities');
+        throw Error('Server selected unadvertised RDP graphics capabilities ' +
+          '(' + version.toString(16) + '/' + flags.toString(16) + ', length ' +
+          view.getUint32(4,true) + '/' + (bytes.length - 8) + '; offered ' +
+          (this.offers || []).map(([v,f]) => v.toString(16) + '/' + f.toString(16)).join(', ') + ')');
       this.selected444 = version === AVC444_VERSION && !(flags & 0x20);
       this.selectedAvc = this.selected444 || version === AVC_VERSION && (flags & 0x10) !== 0;
       this.event({stage:'graphics-pipeline',codec:this.selected444 ? 'H.264 AVC444' : this.selectedAvc ? 'H.264' : 'Progressive',

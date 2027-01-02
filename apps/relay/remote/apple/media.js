@@ -241,7 +241,10 @@
         this.rfb.log?.({event:'apple-video-health-response',
           reason:'Authenticated complete video picture received; decoding ' + (this.paused ? 'paused' : 'active')});
       }
-      if (keyframe) this.keyframesReceived++;
+      if (keyframe) {
+        this.keyframesReceived++;
+        if (this.packets.idr) this.packets.idr.completePictures++;
+      }
       if (keyframe) this.rfb.log?.({event: 'apple-video-intra',
         reason: 'Received ' + this.encoding + ' keyframe; viewer ' + (this.visible ? 'visible' : 'hidden') +
           ', decoding ' + (this.paused ? 'paused' : 'active') +
@@ -526,6 +529,7 @@
         keyframeSubmittedForRecovery:this.recoveryTimestamp !== undefined,
         decodeQueue:this.decoder.decoder?.decodeQueueSize,
         lastAuthenticatedVideoMsAgo:this.lastVideoPacket === undefined ? null : Math.round(now - this.lastVideoPacket),
+        idr:this.packets.idr, reorderedLate:this.packets.late, skippedSequences:this.packets.skipped,
         reception:this.receptionSummary()})});
     }
     renewMedia(reason) {

@@ -59,7 +59,7 @@
       if (!byId('vnc-auth').open || byId('remote-mode').value !== 'rdp' || (!rdpSupport.available && !rdpSupport.javascript)) return;
       const hostName = byId('remote-host').value.trim(), port = Number(byId('remote-port').value);
       if (!hostName || hostName.length > 253 || /[\s\0,]/.test(hostName) || !Number.isInteger(port) || port < 1 || port > 65535) return;
-      certificateCheck = {request:String(++certificateSequence),host:hostName,port,checking:true};
+      certificateCheck = {computerId:current?.id,request:String(++certificateSequence),host:hostName,port,checking:true};
       certificateTimer = setTimeout(() => {
         certificateTimer = null;
         host('remote-rdp-certificate', certificateCheck);
@@ -117,12 +117,12 @@
     }
     function connectionTitle(computer) {
       const screen = computer === current ? selectedScreen() : null;
-      return 'Connect to ' + (androidService(computer) ? computer.name : isDiscovered(computer) ? computer.hostname || computer.host : computer.host) +
+      return 'Connect to ' + (computer.sshHost || androidService(computer) ? computer.name : isDiscovered(computer) ? computer.hostname || computer.host : computer.host) +
         (screen ? ' · Display ' + screen.number : '');
     }
     function save(replacements, macMoves) { host('remote-save', {computers, replacements, macMoves}); }
     function rememberAddress(computer, hostName, address, connection = false) {
-      if (!sameHost(computer.host, hostName) || !isAddress(address)) return false;
+      if (computer.sshHost || !sameHost(computer.host, hostName) || !isAddress(address)) return false;
       const session = sessions.get(computer.id);
       // An open connection's actual destination takes precedence over another
       // interface advertised by the same computer during discovery.
@@ -153,7 +153,7 @@
       if (changed) { save(); render(); }
     }
     function requestNeighbor(session) {
-      if (!session?.ready || !isAddress(session.address)) return;
+      if (!session?.ready || session.computer.sshHost || !isAddress(session.address)) return;
       host('remote-neighbor', {id:session.computer.id, host:session.computer.host, address:session.address});
     }
     function consolidate(working, certificateVerified = false) {
@@ -479,17 +479,17 @@
       cancelGreeting();
       const address = byId('remote-host').value.trim();
       const port = Number(byId('remote-port').value);
-      if (!viewerWindows || !byId('vnc-auth').open || modeChosen || connectingDialog ||
+      if (current?.sshHost || !viewerWindows || !byId('vnc-auth').open || modeChosen || connectingDialog ||
           sessions.has(current?.id) || byId('remote-mode').value !== 'vnc' ||
           !address || !Number.isInteger(port) || port < 1 || port > 65535 || connectionPassword()) return;
       host('remote-sharing-mode', {host:address, port, request:sharingRequest});
     }
     function detectSharingMode(greeting) {
       const mode = byId('remote-mode');
-      if (!viewerWindows || modeChosen || mode.value === 'rdp' || connectingDialog ||
+      if (current?.sshHost || !viewerWindows || modeChosen || mode.value === 'rdp' || connectingDialog ||
           byId('remote-account').value || connectionPassword()) return;
       const host = byId('remote-host').value.trim(), port = Number(byId('remote-port').value);
-      const known = computers.find(item => item.port === port && sameHost(item.host, host));
+      const known = computers.find(item => item.sshHost === current?.sshHost && item.port === port && sameHost(item.host, host));
       const address = isAddress(host) ? host : known?.address;
       const apple = greeting === 'apple' || serviceReplies.has('apple:' + port + '@' + address);
       const backend = apple || known?.backend === 'apple' ? 'apple' : 'vnc';
@@ -507,6 +507,8 @@
       current = computer;
       byId('remote-name').value = computer?.name || '';
       byId('remote-name-row').hidden = isDiscovered(computer);
+      byId('remote-host').readOnly = !!computer?.sshHost;
+      byId('remote-port').readOnly = !!computer?.sshHost;
       byId('remote-host').value = computer?.host || '';
       byId('remote-port').value = computer?.port || 5900;
       byId('remote-mode').value = computer?.protocol === 'rdp' ? 'rdp' : computer?.backend || 'vnc';
@@ -562,7 +564,7 @@
         sameHost(computer.lastAddress?.host, computer.host) ? computer.lastAddress.address : computer.address;
       const endpoint = computer.protocol + ':' + computer.port;
       const active = computer.id !== 'local' && computer.available !== false &&
-        (session?.ready || serviceReplies.has(endpoint + '@' + address) || serviceReplies.has(endpoint + '#' + id));
+        (session?.ready || !computer.sshHost && serviceReplies.has(endpoint + '@' + address) || serviceReplies.has(endpoint + '#' + id));
       const name = card.querySelector('.name');
       card.dataset.portActive = String(!!active);
       name.title = active ? computer.protocol.toUpperCase() + ' responded on port ' + computer.port : '';
@@ -847,7 +849,7 @@
       if (androidService(computer) && isAddress(computer.address))
         computer = {...computer, host:computer.address, ...(computer.backend === 'apple' ? {audio:false, encodings:{apple:'H.264'}} : {})};
       if (!computer.id || computer.id.length > 255 || computer.id === 'local' || computer.id === 'discovery') return;
-      if (computer.discovered && (sameHost(computer.hostname, local.hostname) || computer.address === local.host)) return;
+      if (!computer.sshHost && computer.discovered && (sameHost(computer.hostname, local.hostname) || computer.address === local.host)) return;
       const byMac = computer.discovered ? computers.find(item => identity.discoveryMatch(item, computer)) : null;
       const byEndpoint = computer.discovered ? computers.filter(item => identity.discoveryEndpointMatch(item, computer)) : [];
       const existing = computers.find(item => item.id === computer.existingId && !identity.discoveryConflict(item, computer)) || byMac ||
@@ -858,6 +860,11 @@
       if (!existing && computer.identity?.macAddress && computers.some(item => item.id === computer.id))
         computer = {...computer, id:'mac:' + computer.identity.macAddress + ':' + computer.protocol + ':' + computer.port};
       if (existing) {
+        // A newly configured SSH target can supply a missing account on rediscovery.
+        // Preserve accounts the user has already chosen on the tile.
+        if (computer.sshHost && existing.sshHost === computer.sshHost && existing.id === computer.id &&
+            !existing.username && computer.username && !sessions.has(existing.id))
+          existing.username = computer.username;
         const movement = byMac ? identity.moveEndpoint(existing, computer.address) : null;
         const previousSession = movement ? sessions.get(existing.id) : null;
         if (computer.identity?.macAddress)
@@ -944,7 +951,7 @@
       host('remote-discover'); discovered.start();
       // Query saved .local names as well as service advertisements: an address
       // is useful even when Screen Sharing is currently switched off.
-      for (const hostname of new Set(computers.flatMap(computer => [computer.host, computer.hostname]))) {
+      for (const hostname of new Set(computers.filter(item=>!item.sshHost).flatMap(computer => [computer.host, computer.hostname]))) {
         if (typeof hostname !== 'string') continue;
         if (/\.local\.?$/i.test(hostname)) discovered.query(hostname.replace(/\.$/, ''), 1);
       }
@@ -1720,7 +1727,7 @@
         if (message.serviceReply) {
           const {protocol, port, address, owners} = message.serviceReply;
           const endpoint = protocol + ':' + port;
-          recordServiceReply(endpoint + '@' + address);
+          if (address) recordServiceReply(endpoint + '@' + address);
           if (protocol === 'vnc' && message.serviceReply.backend === 'apple') {
             recordServiceReply('apple:' + port + '@' + address);
             if (byId('vnc-auth').open && byId('remote-mode').value === 'vnc') detectSharingMode();

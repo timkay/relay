@@ -107,7 +107,7 @@ export class RdpProcess {
   close() {
     if (this.control!==undefined) { this.network.closeSocket(this.control); this.control=undefined; }
     if (this.child) {
-      this.network.stopRdpWorker(this.child);
+      this.network.stopWorker(this.child);
       this.child=null;
     }
     // The owning Network channel closes the desktop socket on normal teardown.

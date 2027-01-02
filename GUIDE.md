@@ -214,6 +214,138 @@ If H.264 negotiation succeeds but no image arrives, Native RDP can retry once wi
 
 A first-image timeout records elapsed time, activation state, desktop size, graphics capabilities, open channel, frame start, mapped surfaces, and byte counts in the basic error log. The basic rdp-first-image event records the first payload encoding separately from capabilities. Complete graphics messages include setup commands. Pending bytes measure an incomplete graphics message. A zero count alone cannot establish whether the server sent pixels.
 
-Choose **Open log…** from the main menu to inspect the results. Pause and filter the display to locate the relevant event. **Copy** includes the entire retained log, including entries hidden by the filter. Review the text before sharing it.
+Choose **Settings → Debugging → Open log…** to inspect the results. Pause and filter the display to locate the relevant event. **Copy** includes the entire retained log, including entries hidden by the filter. Review the text before sharing it.
 
 Under **Settings → Report an issue**, describe what you expected and what happened. Review the system information before choosing **Submit issue** or **Diagnose with AI**. The AI option sends the description and displayed system information to Cloudflare Workers AI.
+
+## Shared SSH profiles (desktop)
+
+Open **SSH Tunnels…** from the Relay menu or **Settings → SSH**. Add one
+entry per bastion. Relay stores these entries in its per-user settings.json.
+
+- **Address** accepts `ubuntu@bastion:2222` or `!script`.
+  The username defaults to the matching SSH config User, then the local user. The port defaults to 22.
+  A relative script path starts in your home directory. Enter any arguments
+  the script requires after its name. Quotes group words. Relay adds no
+  flags and does not use a shell. Use only a trusted executable. It must
+  print one IP address with an optional port, e.g. `192.0.2.1:2222` or
+  `[2001:db8::1]:2222`. Include the SSH username before the exclamation
+  mark, as in `ubuntu@!script`, if it differs from your local username.
+- **Targets** accepts names separated by commas or spaces, for example
+  `timkay@acer:3391, timkay@silvy`. The target username prefills desktop
+  sign-in. Only the bastion receives an SSH login.
+- **Discover…** optionally runs `tailscale status --json` on the bastion.
+  Check the peers you want and choose **Use selected**. Relay remembers
+  their IPv4 addresses. On a forwarding-only account, enter targets by
+  hand. Use the destination IPv4 address for Apple H.264 and audio on
+  port 5900. The editor uses tunnel unit 93 and client address 10.253.93.2.
+- Verify the SHA256 fingerprint against the bastion's Ed25519 host key
+  through an independent channel before accepting. Relay remembers your
+  approval even if login or discovery fails. Relay checks the saved
+  pin on reconnect and stops if it changes. An explicit profile key takes precedence. Otherwise Relay checks
+  the local SSH agent and identity files. To restrict selection to a specific
+  key, set IdentityFile in `~/.ssh/config`. For a dynamic address, use the
+  script filename as the Host. For example, `!~/acs.sh --address` matches this entry:
+
+  ```sshconfig
+  Host acs.sh
+      User ubuntu
+      IdentityFile ~/.ssh/acs
+      IdentitiesOnly yes
+  ```
+
+  Keep the matching public file (for example `~/.ssh/acs.pub`) to select
+  a configured identity from the agent. With no IdentityFile or
+  IdentitiesOnly restriction, Relay offers agent public keys in order
+  and requests a signature when the server accepts a key. Relay also
+  discovers readable private key files in `~/.ssh`, including custom
+  filenames without a companion public key file.
+  An encrypted private key needs to be loaded into the local agent.
+- **Save** applies changes immediately. Clear **Enabled** and save to
+  disconnect the tunnel. Changing a tunnel can interrupt its desktops.
+
+### File-managed profiles
+
+Existing file profiles remain separate. For a custom identity path or
+different tunnel unit, create a profile in `~/.ssh/nicotine.json` on the client. On Windows use
+the .ssh directory in your user profile. Restart Relay and enable the
+profile in **Settings → SSH**. Select a discovered tile to enter the
+remote desktop credentials. Its host and port come from the profile.
+Disable the profile to close all its forwards. Direct connections and
+independently managed local tunnels remain separate.
+
+Each top-level key names a bastion or a local resolver. For example,
+replace the placeholder fingerprint with the verified bastion Ed25519
+fingerprint and use your existing key path. The worker needs a key it
+can read without an interactive prompt. Only use trusted local scripts.
+
+```json
+{
+  "!~/acs.sh": {
+    "name": "Home",
+    "username": "relay",
+    "port": 22,
+    "key": "~/.ssh/relay",
+    "fingerprint": "SHA256:REPLACE_WITH_VERIFIED_ED25519_FINGERPRINT",
+    "destinations": ["acer", "silvy"]
+  }
+}
+```
+
+For file-managed profiles, a plain hostname connects directly to the bastion. A leading exclamation
+mark runs the specified file locally with the single argument `--address`
+on every new SSH connection. It must print one IP address. The bastion
+key pin remains the same across address changes.
+
+Relay checks RDP on 3389, 3390 and 3391 and VNC or Apple on 5900 and 5901 for
+each listed name. To limit a computer to one service, replace its name
+with an object such as `{"host":"acer","port":3389}`. The bastion resolves
+names for TCP unless an explicit address is given. The worker listens on
+ephemeral IPv4 loopback ports. Other local processes can use these
+forwards while the profile is enabled. Use a trusted client machine.
+
+### Apple H.264 and audio
+
+For a bastion already configured for point-to-point forwarding, add the
+assigned `"unit": 93` and `"local": "10.253.93.2"` to the profile and replace
+the Silvy entry with `{"host":"silvy","address":"100.64.1.2","port":5900,"media":true}`.
+Use the Mac's actual reachable IPv4 address and the values assigned to
+your account. Select **Play audio** for sound. TCP forwarding alone
+does not carry Apple media. Each simultaneous profile using media needs
+its own tunnel unit. The client needs no system tunnel, administrator
+access or Tailscale installation.
+
+### Forwarding-only bastion
+
+Ordinary connections only use forwarding channels. **Discover…** is
+the only action that needs remote command access. A dedicated OpenSSH account can use `MaxSessions 0`,
+`AllowTcpForwarding local` and `PermitOpen` limited to the configured
+destinations. Match the exact hostnames or addresses and ports that
+Relay requests. Apple media additionally requires `PermitTunnel point-to-point`
+and server routing rules limiting the tunnel's source and destinations.
+`PermitOpen` only covers TCP. Keep administrative access separate.
+
+### RDP graphics errors
+
+An RDP error 0x112F means the server could not encode the desktop. Check
+the remote computer's graphics logs. On GNOME, look for messages from
+gnome-remote-desktop-daemon at the disconnect time. This error alone
+does not identify the GPU or prove a memory shortage.
+
+### Recovering from 0x112F with GNOME Remote Login
+
+If you can reach the remote computer through SSH or a local terminal,
+sign in as the user who owns the affected desktop. Run this command
+without sudo, then reconnect in Relay.
+
+```sh
+systemctl --user restart gnome-remote-desktop-handover.service
+```
+
+This restarts the user's RDP handover service and may interrupt an active
+remote connection. It applies to GNOME Remote Login, not Desktop Sharing.
+
+On Ubuntu, this restored access to an existing desktop without logging
+out, rebooting or changing acceleration settings. A CUDA buffer warning
+still appeared after recovery. Check that the desktop responds and that
+0x112F no longer appears before trying a more disruptive reset.

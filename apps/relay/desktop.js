@@ -1,3 +1,5 @@
+import {editSSH} from './connections/ssh-editor.js';
+import {loadProfiles,discoverProfiles,sshRoute} from './connections/ssh.js';
 import { desktopPage } from './desktop-page.js';
 import { ErrorWindow } from '../../js/nicotine/error-window.js';
 import { keepAwakeDurations, relaySettings } from './settings.js';
@@ -9,6 +11,7 @@ import { dialogDocument } from '../../js/nicotine/dialog/document.js';
 import { nativeRdpAvailable } from './rdp/javascript/transport.js';
 import { rdpSupport } from './rdp/native.js';
 import { rdpOptions, selectRdpOption } from './rdp/selection.js';
+import { runSSHWorker } from '../../js/network/ssh/forward.js';
 import { runRdpWorker } from './rdp/worker.js';
 import { encodingOptions } from './remote/encoding-options.js';
 import { WebViewWindow } from '../../js/nicotine/webview-window.js';
@@ -59,11 +62,12 @@ export class Relay extends WebViewWindow {
     this.networkReachable = false;
   }
   get argumentDefinitions() {
-    return {...super.argumentDefinitions, 'rdp-worker': {value:'DESCRIPTORS', foreground:true},
+    return {...super.argumentDefinitions, 'ssh-worker': {foreground:true}, 'rdp-worker': {value:'DESCRIPTORS', foreground:true},
       ...this.adapter.viewerArguments};
   }
   start() {
     if (this.options['qt-viewer-owner']) return this.adapter.runQtViewerOwner(this.options['qt-viewer-owner']);
+    if (this.options['ssh-worker']) return runSSHWorker();
     if (this.options['rdp-worker']) return runRdpWorker(this.options['rdp-worker']);
     return super.start();
   }
@@ -87,8 +91,16 @@ export class Relay extends WebViewWindow {
     this.preferencesPath = `${this.directory}/settings.json`;
     try { this.relayPreferences = JSON.parse(this.readText(this.preferencesPath) || '{}'); }
     catch (_) { this.relayPreferences = {}; }
-    this.relayPreferences = {workspaceMode: this.relayPreferences?.workspaceMode !== false, gtkAcceleration: this.relayPreferences?.gtkAcceleration !== false,
+    try { this.sshProfiles = loadProfiles(this); }
+    catch (error) { this.sshProfiles = new Map(); this.sshProfileError = error.message; }
+    this.relayPreferences = {
+      sshTrust: this.relayPreferences?.sshTrust || {},
+      sshTunnels: Array.isArray(this.relayPreferences?.sshTunnels) ? this.relayPreferences.sshTunnels : [],
+      sshEnabled: Array.isArray(this.relayPreferences?.sshEnabled) ?
+        this.relayPreferences.sshEnabled.filter(host=>this.sshProfiles.has(host)) : [],
+      workspaceMode: this.relayPreferences?.workspaceMode !== false, gtkAcceleration: this.relayPreferences?.gtkAcceleration !== false,
       gtkNvidiaBypass: this.relayPreferences?.gtkNvidiaBypass === true,
+      qtAcceleration: this.relayPreferences?.qtAcceleration === true,
       keepRemoteAwake: this.relayPreferences?.keepRemoteAwake === true,
       keepAwakeMinutes: keepAwakeDurations.includes(this.relayPreferences?.keepAwakeMinutes) ? this.relayPreferences.keepAwakeMinutes : 0,
       localPointerDot: this.relayPreferences?.localPointerDot !== false,
@@ -230,7 +242,7 @@ export class Relay extends WebViewWindow {
     const record = this.passwords[computer.id];
     if ((record?.backend || 'vnc') !== computer.backend || ['apple', 'rdp'].includes(computer.backend) && record?.username !== computer.username || computer.security && (record?.username || '') !== computer.username) return null;
     if (computer.backend === 'apple' && !record?.password) return null;
-    return record && record.host === computer.host && record.port === computer.port && typeof record.password === 'string' && record.password.length <= 4096 ? record.password : null;
+    return record && record.sshHost === computer.sshHost && record.host === computer.host && record.port === computer.port && typeof record.password === 'string' && record.password.length <= 4096 ? record.password : null;
   }
   savePasswords() {
     // Storage writes atomically with mode 0600 on POSIX; Windows inherits user-folder permissions.
@@ -558,6 +570,24 @@ export class Relay extends WebViewWindow {
     ];
   }
   changeAppSetting(id, value) {
+    if (id === 'ssh-tunnels') {
+      this.settingsWindow?.close();
+      this.reveal();
+      return editSSH(this.network ??= new Network(this),{operation:'open'});
+    }
+    if (id.startsWith('ssh-profile-')) {
+      const host = [...this.sshProfiles.keys()][Number(id.slice(12))];
+      if (!host) return;
+      const enabled = new Set(this.relayPreferences.sshEnabled);
+      if (value) enabled.add(host);
+      else enabled.delete(host);
+      this.relayPreferences.sshEnabled = [...enabled];
+      this.writeText(this.preferencesPath,JSON.stringify(this.relayPreferences)+'\n');
+      this.sshProfiles.get(host).retryAt = 0;
+      this.network ??= new Network(this);
+      discoverProfiles(this.network);
+      return;
+    }
     if (id === 'qt-details') { this.settingsQtDetails = !this.settingsQtDetails; return; }
     this.handleMessage(JSON.stringify({action:id,enabled:value}));
   }
@@ -570,6 +600,7 @@ export class Relay extends WebViewWindow {
       startup: this.login.enabled(),
       topSupported: this.windowCapabilities.alwaysOnTop,
       limitation: this.windowCapabilities.limitation,
+      qtAcceleration: this.relayPreferences.qtAcceleration === true,
       gtkAcceleration: this.relayPreferences.gtkAcceleration,
       gtkNvidiaBypass: this.relayPreferences.gtkNvidiaBypass,
       keepRemoteAwake: this.relayPreferences.keepRemoteAwake,
@@ -619,9 +650,11 @@ export class Relay extends WebViewWindow {
       if (message.action !== 'poll' && message.action !== 'protocol-log') this.failureReports?.event(message.action);
       if (['ready', 'theme-background'].includes(message.action) && /^#[0-9a-f]{6}$/i.test(message.background))
         this.themeBackground = message.background;
+      if (message.action === 'sshEdit') return editSSH(this.network ??= new Network(this),message);
       if (message.action === 'theme-background') return;
       if (message.action === 'ready') {
         this.network ??= new Network(this);
+        discoverProfiles(this.network);
         this.localAddress = this.network.localAddress();
         const localHostname = this.localDesktop.name.replace(/\.local$/i, '') + '.local';
         const validLocalHostname = /^[a-z0-9-]+\.local$/i.test(localHostname) && localHostname.length <= 69;
@@ -681,7 +714,13 @@ export class Relay extends WebViewWindow {
         this.recordDiscoveryAddress(message.hostName, message.address, message.ttl);
       } else if (message.action === 'remote-discovery-add') {
         const candidate = computers([message.computer])[0];
-        if (candidate && candidate.discovered && !this.computers.some(item => item.id === candidate.id)) {
+        if (candidate && candidate.discovered && this.computers.length < 12 && !this.computers.some(item => item.id === candidate.id)) {
+          // Concurrent forwarded service replies can propose the same free cell.
+          const taken = (x,y) => this.computers.some(item => item.x === x && item.y === y);
+          if (taken(candidate.x,candidate.y)) {
+            const cells = [[1,0],[-1,0],[0,-1],[0,1],[2,0],[-2,0],[0,-2],[0,2],[1,1],[-1,-1],[1,-1],[-1,1]];
+            [candidate.x,candidate.y] = cells.find(([x,y])=>!taken(x,y));
+          }
           this.computers.push(candidate);
           this.tailscale?.update();
           this.removeDiscoveryDuplicates();
@@ -748,7 +787,7 @@ export class Relay extends WebViewWindow {
         for (const id of this.detached.retryPresentations.keys()) {
           const before = this.computers.find(item => item.id === id);
           const after = nextComputers.find(item => item.id === id);
-          if (!after || before?.backend !== after.backend || before?.port !== after.port || before?.host !== after.host)
+          if (!after || before?.sshHost !== after.sshHost || before?.backend !== after.backend || before?.port !== after.port || before?.host !== after.host)
             this.detached.retryPresentations.delete(id);
         }
         this.computers = nextComputers;
@@ -777,8 +816,18 @@ export class Relay extends WebViewWindow {
         const support = rdpSupport();
         this.check(support.available || nativeRdpAvailable, support.reason);
         const {request, host, port} = message;
-        this.network.probeRdpCertificate(host, port, result => {
-          this.rdpCertificateResult = {request,host,port,...result};
+        const computer = this.computers.find(item => item.id === message.computerId);
+        const sshHost = computer?.sshHost;
+        let endpoint = {host,port};
+        if (sshHost) {
+          try { endpoint = sshRoute(this.network,{sshHost,host,port}); }
+          catch (error) {
+            this.send({remoteRdpCertificate:{request,host,port,detail:error.message}});
+            return;
+          }
+        }
+        this.network.probeRdpCertificate(endpoint.host, endpoint.port, result => {
+          this.rdpCertificateResult = {request,host,port,sshHost,...result};
           this.send({remoteRdpCertificate:{request,host,port,...result}});
         }, !support.available && nativeRdpAvailable);
       } else if (message.action === 'remote-accept-key') {
@@ -786,7 +835,7 @@ export class Relay extends WebViewWindow {
         if (message.request) {
           const result = this.rdpCertificateResult;
           this.check(computer?.backend === 'rdp' && result?.request === message.request &&
-            computer.host === result.host && computer.port === result.port &&
+            computer.sshHost === result.sshHost && computer.host === result.host && computer.port === result.port &&
             /^[a-f0-9]{64}$/.test(result.fingerprint || ''), 'Certificate check no longer matches this address');
           this.pendingServerKeys ??= new Map();
           this.pendingServerKeys.set(computer.id, {host:result.host,port:result.port,fingerprint:result.fingerprint});
@@ -802,7 +851,7 @@ export class Relay extends WebViewWindow {
         const computer = this.computers.find(item => item.id === message.id && ['vnc', 'rdp'].includes(item.protocol));
         this.check(computer && typeof message.password === 'string' && message.password.length <= 4096, 'Invalid saved password');
         this.check(message.remember !== true || computer.backend !== 'apple' || message.password, 'Enter the remote account password');
-        if (message.remember === true) this.passwords[computer.id] = {host: computer.host, port: computer.port, backend: computer.backend, username: computer.username, password: message.password};
+        if (message.remember === true) this.passwords[computer.id] = {sshHost:computer.sshHost, host: computer.host, port: computer.port, backend: computer.backend, username: computer.username, password: message.password};
         else delete this.passwords[computer.id];
         if (message.remember === true) this.automaticConnections.add(computer.id);
         else this.automaticConnections.delete(computer.id);
@@ -814,6 +863,7 @@ export class Relay extends WebViewWindow {
       } else if (message.action === 'remote-viewer-create') {
         if (this.sleepingRemotes.has(message.id)) return;
         const computer = this.computers.find(item => item.id === message.id);
+        if (computer?.sshHost) sshRoute(this.network,computer);
         this.check(['vnc', 'rdp'].includes(computer?.protocol) && typeof message.password === 'string' && message.password.length <= 4096, 'Invalid VNC viewer');
         const rdpSelection = computer.backend === 'rdp'
           ? selectRdpOption(this.rdpAvailability().options, computer.encodings?.rdp) : null;
@@ -822,13 +872,15 @@ export class Relay extends WebViewWindow {
         this.check(!['apple', 'rdp'].includes(computer.backend) || message.password, 'Enter the remote account password');
         const parked = this.viewers.get(computer.id);
         if (parked?.wakePresented && (parked.wakeFailure || parked.wakeCancelled)) return;
-        if (parked?.standby && parked.controlParked && !parked.controlFailed && parked.password === message.password &&
+        const sameRoute = parked?.computer.host === computer.host &&
+          parked.computer.port === computer.port && parked.computer.sshHost === computer.sshHost;
+        if (sameRoute && parked.standby && parked.controlParked && !parked.controlFailed && parked.password === message.password &&
             parked.computer.backend === computer.backend && parked.computer.encodings?.apple === computer.encodings?.apple) {
           parked.resumeMedia();
           return;
         }
-        wakeForConnection(this.network, computer, this.tailscale.addresses(computer));
-        if (parked?.standby && computer.backend === 'apple' && parked.computer.encodings?.apple === computer.encodings?.apple) {
+        if (!computer.sshHost) wakeForConnection(this.network, computer, this.tailscale.addresses(computer));
+        if (sameRoute && parked.standby && computer.backend === 'apple' && parked.computer.encodings?.apple === computer.encodings?.apple) {
           if (!message.retry) this.tailscale?.reset(computer.id);
           if (parked.controlParked) parked.releaseControl(parked.wakePresented);
           parked.controlFailed = false;
@@ -870,8 +922,8 @@ export class Relay extends WebViewWindow {
         const computer = this.computers.find(item => item.id === message.id);
         this.check(computer && computer.protocol === 'vnc', 'Unknown VNC computer');
         this.network ??= new Network(this);
-        wakeForConnection(this.network, computer, this.tailscale.addresses(computer));
-        const endpoint = this.tailscale.endpoint(computer);
+        if (!computer.sshHost) wakeForConnection(this.network, computer, this.tailscale.addresses(computer));
+        const endpoint = computer.sshHost ? sshRoute(this.network,computer) : this.tailscale.endpoint(computer);
         this.network.open(computer.id, endpoint.host, endpoint.port);
       } else if (message.action === 'remote-write') this.network?.write(message.id, message.data, message.inputType);
       else if (message.action === 'remote-close') {
@@ -906,6 +958,11 @@ export class Relay extends WebViewWindow {
       } else if (message.action === 'startup') {
         this.login.set(!this.login.enabled());
         this.send({ settings: this.settings() });
+      } else if (message.action === 'disable-qt-acceleration') {
+        this.check(nicotine.platform === 'linux' && typeof message.enabled === 'boolean', 'Invalid Qt rendering preference');
+        this.relayPreferences.qtAcceleration = !message.enabled;
+        new Storage().writeText(this.preferencesPath, JSON.stringify(this.relayPreferences) + '\n');
+        this.send({settings: this.settings()});
       } else if (message.action === 'disable-gtk-acceleration' || message.action === 'gtk-nvidia-bypass') {
         this.check(nicotine.platform === 'linux' && typeof message.enabled === 'boolean', 'Invalid rendering preference');
         const preference = message.action === 'disable-gtk-acceleration' ? 'gtkAcceleration' : 'gtkNvidiaBypass';

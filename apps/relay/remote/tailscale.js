@@ -20,6 +20,7 @@ export function peers(status) {
 export function correlate(computers, inventory=null, previous={}) {
   const links={};
   for (const computer of computers) {
+    if (computer.sshHost) continue;
     const saved=previous[computer.id];
     const bound=saved?.host===computer.host && saved.port===computer.port && saved.backend===computer.backend;
     if (bound && (saved.deviceId || ['address','dns','hostname'].includes(saved.source))) {

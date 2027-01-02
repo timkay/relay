@@ -71,7 +71,7 @@
       /^[a-f0-9]{64}$/.test(key.fingerprint || '') ? key.fingerprint : '';
   }
   function match(left, right) {
-    if (left === right || left.protocol !== right.protocol || left.port !== right.port ||
+    if (left.sshHost !== right.sshHost || left === right || left.protocol !== right.protocol || left.port !== right.port ||
         (left.backend || left.protocol) !== (right.backend || right.protocol)) return '';
     if (left.backend === 'rdp' && left.username && right.username && left.username !== right.username) return '';
     const a = evidence(left), b = evidence(right);
@@ -98,6 +98,7 @@
       previous.protocol === discovered.protocol && previous.port === discovered.port;
   }
   function discoveryConflict(left, right) {
+    if (left.sshHost !== right.sshHost) return true;
     const a = evidence(left), b = evidence(right);
     const keyA = a.fingerprint || historicalKey(left), keyB = b.fingerprint || historicalKey(right);
     return macConflict(left, right) || !!(a.deviceId && b.deviceId && a.deviceId !== b.deviceId) ||

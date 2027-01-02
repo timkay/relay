@@ -41,8 +41,30 @@ dialog label{display:grid;grid-template-columns:115px minmax(0,1fr);align-items:
 dialog input:not([type="checkbox"]){width:100%;min-width:0;padding:6px 8px;color:inherit;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:5px}
 .password-input{position:relative;display:block;min-width:0}.password-input input{padding-right:48px}.password-input button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:34px;padding:3px;display:grid;place-items:center;border:0;background:transparent;border-radius:3px;color:var(--theme-muted)}.password-input button:hover{color:var(--theme-text);background:var(--theme-surface)}html #password-visibility{border:0;background:transparent!important;box-shadow:none}#password-visibility svg{width:28px;height:28px}.eye-slash{display:none}#password-visibility[aria-pressed="true"] .eye-slash{display:block}
 #vnc-password::placeholder{color:inherit;opacity:1}
-.remember-password{display:flex!important}
-#remote-audio{justify-self:start}
+#ssh-tunnels,#ssh-picker{width:550px}
+#ssh-tunnels .connection-row{grid-template-columns:75px minmax(0,1fr) auto}
+#ssh-tunnels .connection-row button{padding:6px 10px}
+#ssh-address{grid-column:2/-1}
+#ssh-tunnels .dialog-note{margin-left:85px}
+#ssh-status{height:2.8em;line-height:1.4;overflow:auto;overflow-wrap:anywhere;font-size:13px}
+#ssh-tunnels .dialog-actions{align-items:center}
+#ssh-tunnels .dialog-actions label,#ssh-peers label{display:flex;gap:6px;margin:0;min-height:32px;cursor:pointer}
+#ssh-peers{max-height:min(280px,50vh);overflow:auto;overflow-wrap:anywhere}
+#ssh-peers span{margin-left:auto;color:var(--theme-muted)}
+#ssh-peers input,#ssh-enabled{flex-shrink:0}
+#ssh-picker .dialog-actions,#ssh-confirm .dialog-actions{justify-content:flex-end}
+#ssh-confirm p,#ssh-fingerprint{overflow-wrap:anywhere}
+#ssh-fingerprint{display:block;user-select:text;-webkit-user-select:text}
+#ssh-remove{margin-left:auto}
+#vnc-auth{width:506px}
+.connection-options{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;margin:8px 0}
+.connection-options label{display:flex;gap:6px;margin:0;min-height:28px}
+@media (max-height:560px){
+  #vnc-auth{padding:10px 14px;max-height:calc(100vh - 12px)}
+  #vnc-auth h2{font-size:18px;margin-bottom:6px}
+  #vnc-auth-form>label,#vnc-auth .connection-row,.connection-options,#vnc-auth .connection-feedback{margin:4px 0}
+  #vnc-auth .dialog-actions{margin-top:6px}
+}
 #relay-settings label{display:flex;gap:8px}#relay-settings input{width:auto}#qt-install-command{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 #relay-settings fieldset{border:0;margin:0 0 12px;padding:0;min-width:0}
 #relay-settings legend{padding:0;font-weight:600;color:var(--theme-muted)}
@@ -90,7 +112,7 @@ body.standard-titlebar #window-grip,body:has(.nicotine-resize-edge) #window-grip
 </head>
 <body>
 <div class="shell">
-<header data-nicotine-toolbar data-window-drag><!-- nicotine:app-header --><div><h1><span class="relay-logo" aria-hidden="true"><!-- relay:logo --></span>Relay</h1><p class="relay-version"><!-- relay:version --></p></div><!-- /nicotine:app-header --><div class="spacer"></div><span id="network-indicator" data-reachable="false" role="status" title="No network response observed yet; access is unconfirmed"><span class="network-dot" aria-hidden="true">○</span> Network</span><div class="menu-wrap" data-window-client><button data-native-menu-button id="menu-button" aria-label="Menu" aria-expanded="false">☰</button><div data-native-menu id="menu" role="menu" hidden><button id="top" role="menuitemcheckbox" aria-checked="false">Always on top</button><button id="startup" role="menuitemcheckbox" aria-checked="false">Start at login</button><button id="remote-new" type="button">Add computer…</button><button id="remote-discover" type="button">Scan now</button><button type="button" data-nicotine-about>About…</button><button id="quit">Quit Relay</button></div></div></header>
+<header data-nicotine-toolbar data-window-drag><!-- nicotine:app-header --><div><h1><span class="relay-logo" aria-hidden="true"><!-- relay:logo --></span>Relay</h1><p class="relay-version"><!-- relay:version --></p></div><!-- /nicotine:app-header --><div class="spacer"></div><span id="network-indicator" data-reachable="false" role="status" title="No network response observed yet; access is unconfirmed"><span class="network-dot" aria-hidden="true">○</span> Network</span><div class="menu-wrap" data-window-client><button data-native-menu-button id="menu-button" aria-label="Menu" aria-expanded="false">☰</button><div data-native-menu id="menu" role="menu" hidden><button id="top" role="menuitemcheckbox" aria-checked="false">Always on top</button><button id="startup" role="menuitemcheckbox" aria-checked="false">Start at login</button><button id="remote-new" type="button">Add computer…</button><button id="remote-discover" type="button">Scan now</button><button id="ssh-open" type="button">SSH Tunnels…</button><button type="button" data-nicotine-about>About…</button><button id="quit">Quit Relay</button></div></div></header>
 <div id="computer-layout-viewport"><div id="computer-layout" aria-label="Screen placement"><span id="layout-loading" role="status" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--theme-muted)">Loading…</span></div></div>
 <div id="error" role="alert"></div>
 </div>
@@ -119,6 +141,7 @@ body.standard-titlebar #window-grip,body:has(.nicotine-resize-edge) #window-grip
 <label title="Use software rendering for GTK windows."><input id="disable-gtk-acceleration" type="checkbox"> Disable GTK acceleration</label>
 <label title="Enables WebKit’s NVIDIA acceleration. May cause Relay to freeze or crash."><input id="gtk-nvidia-bypass" type="checkbox"> Force GTK acceleration on NVIDIA</label>
 <p id="gtk-note" class="dialog-note"></p>
+<label id="qt-acceleration-row" hidden title="Use software rendering for newly opened Qt viewers."><input id="disable-qt-acceleration" type="checkbox" checked> Disable Qt acceleration</label>
 <p id="qt-status" role="status"></p>
 <button id="qt-install-details" type="button" hidden>Install Qt…</button>
 </fieldset>
@@ -132,16 +155,46 @@ body.standard-titlebar #window-grip,body:has(.nicotine-resize-edge) #window-grip
 <p class="dialog-note">The package manager shows the download and disk space required. Restart Relay after installation.</p>
 <div class="dialog-actions"><button id="qt-install-start" type="button">Open installation terminal</button><button id="qt-install-cancel" type="button">Cancel</button></div>
 </dialog>
+<dialog id="ssh-tunnels" aria-labelledby="ssh-title">
+<form id="ssh-form" autocomplete="off">
+<h2 id="ssh-title">SSH Tunnels</h2>
+<div class="connection-row"><label for="ssh-profiles">Tunnel</label><select id="ssh-profiles"></select><button type="button" id="ssh-add">Add</button></div>
+<div class="connection-row"><label for="ssh-address">Address</label><input id="ssh-address" required spellcheck="false" placeholder="user@bastion:22" aria-describedby="ssh-address-note"></div>
+<p class="dialog-note" id="ssh-address-note">Use user@host:22 or user@!script with any arguments it needs. User and port are optional. Relative paths start in your home folder.</p>
+<div class="connection-row"><label for="ssh-targets">Targets</label><input id="ssh-targets" required spellcheck="false" placeholder="host, user@host:port" aria-describedby="ssh-targets-note"><button type="button" id="ssh-discover">Discover…</button></div>
+<p class="dialog-note" id="ssh-targets-note">Separate targets with commas or spaces. Omit the port to use standard desktop ports.</p>
+<p id="ssh-status" role="status"></p>
+<div class="dialog-actions">
+<label><input id="ssh-enabled" type="checkbox"> Enabled</label>
+<button type="button" id="ssh-remove">Remove</button>
+<button type="button" id="ssh-close">Close</button>
+<button type="submit" id="ssh-save">Save</button>
+</div>
+</form>
+</dialog>
+<dialog id="ssh-picker" aria-labelledby="ssh-picker-title">
+<h2 id="ssh-picker-title">Choose targets</h2>
+<div id="ssh-peers"></div>
+<div class="dialog-actions"><button type="button" id="ssh-picker-cancel">Cancel</button><button type="button" id="ssh-choose">Use selected</button></div>
+</dialog>
+<dialog id="ssh-confirm" aria-labelledby="ssh-confirm-title">
+<h2 id="ssh-confirm-title"></h2>
+<p id="ssh-prompt"></p>
+<code id="ssh-fingerprint"></code>
+<div class="dialog-actions"><button type="button" id="ssh-decline" autofocus>Cancel</button><button type="button" id="ssh-approve"></button></div>
+</dialog>
 <dialog id="vnc-auth" aria-labelledby="vnc-password-title"><form id="vnc-auth-form">
 <h2 id="vnc-password-title">Connect to computer</h2>
 <label id="remote-name-row">Computer name <input id="remote-name" maxlength="100"></label>
 <div class="connection-row"><label for="remote-host">IP / hostname</label><div class="endpoint-inputs"><input id="remote-host" maxlength="253" required><input id="remote-port" aria-label="Port" title="Port" type="number" min="1" max="65535" value="5900" required></div></div>
 <div id="remote-mode-row" class="connection-row"><label for="remote-mode">Connection</label><div class="connection-selects"><select id="remote-mode"><option value="vnc">VNC</option><option value="apple">Apple</option><option value="rdp" disabled>RDP</option></select><select id="remote-encoding" aria-label="Encoding" title="Encoding"></select></div></div>
-<label id="remote-audio-row"><span>Play audio</span><input id="remote-audio" type="checkbox" checked></label>
 <div class="connection-row"><label for="remote-scale">Display size</label><div class="connection-selects" style="grid-template-columns:minmax(0,1fr) 84px"><select id="remote-scale"><option value="0">Local</option><option value="1">Native 1×</option><option value="2">Native 2×</option><option value="-1">Fit</option></select><select id="local-factor" aria-label="Local scale" title="Divide the local pixel dimensions by this factor"></select></div></div>
 <label id="remote-account-row" hidden><span id="remote-account-label">Mac account</span> <input id="remote-account" maxlength="100" autocomplete="username"></label>
 <label><span id="remote-password-label">VNC password</span><span class="password-input"><input id="vnc-password" type="password" autocomplete="off"><button id="password-visibility" type="button" aria-label="Show password" title="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></span></label>
+<div class="connection-options">
+<label id="remote-audio-row"><input id="remote-audio" type="checkbox" checked> Play audio</label>
 <label class="remember-password"><input id="remember-password" type="checkbox" checked> Remember password and connect at startup</label>
+</div>
 <div class="connection-feedback">
 <p id="connection-progress" role="status"></p>
 <p id="connection-status" role="status"></p>

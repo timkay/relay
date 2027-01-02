@@ -8,7 +8,7 @@ import { PosixWindowProcess } from '../../../js/nicotine/window-process/posix.js
 // Only the GUI owner holds the lifetime pipe's write end. Closing it (including
 // SIGKILL/crash) wakes the supervisor without involving either browser renderer.
 export class QtViewerProcess {
-  constructor(program, path, version = null, onExitError, logPath) {
+  constructor(program, path, version = null, onExitError, logPath, accelerated = false) {
     this.onExitError = onExitError;
     this.c = Native.library('libc.so.6');
     this.g = Native.library('libglib-2.0.so.0');
@@ -16,7 +16,7 @@ export class QtViewerProcess {
     const owner = this.c.getpid();
     const stat = new PosixWindowProcess('libc.so.6', 19).readText(`/proc/${owner}/stat`);
     const ownerStart = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)[19];
-    args.splice(args.length - nicotine.args.length, 0, '--qt-viewer-owner', JSON.stringify({program, path, owner, ownerStart, version, logPath}));
+    args.splice(args.length - nicotine.args.length, 0, '--qt-viewer-owner', JSON.stringify({program, path, owner, ownerStart, version, logPath, accelerated}));
     const argv = nativeArguments(args), pid = new Int32Array(1);
     const input = new Int32Array(1), output = new Int32Array(1);
     const environment = this.g.ptr.g_get_environ();
@@ -91,7 +91,7 @@ export class QtViewerProcess {
 
 export function runQtViewerOwner(configuration) {
   if (nicotine.platform !== 'linux') throw Error('Qt viewer supervisor requires Linux');
-  const {program, path, owner, ownerStart, version, logPath} = JSON.parse(configuration);
+  const {program, path, owner, ownerStart, version, logPath, accelerated} = JSON.parse(configuration);
   if (![program, path].every(value => typeof value === 'string' && value.startsWith('/') && !value.includes('\0')))
     throw Error('Invalid Qt viewer executable or source path');
   const c = Native.library('libc.so.6'), g = Native.library('libglib-2.0.so.0');
@@ -119,7 +119,7 @@ export function runQtViewerOwner(configuration) {
   let driver = '';
   try { driver = new PosixWindowProcess('libc.so.6', 19).readText('/sys/module/nvidia/version').trim(); }
   catch (_) { /* No readable NVIDIA kernel module. Keep Qt defaults. */ }
-  const rendering = viewerRendering(driver, c.str.getenv('QTWEBENGINE_CHROMIUM_FLAGS') || '');
+  const rendering = viewerRendering(accelerated, c.str.getenv('QTWEBENGINE_CHROMIUM_FLAGS') || '');
   for (const [name, value] of Object.entries(rendering))
     environment = g.ptr.g_environ_setenv(environment, name, value, 1);
   // Identify the scene graph backend and its owner when several Qt windows

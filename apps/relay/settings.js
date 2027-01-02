@@ -15,6 +15,12 @@ export function relaySettings(app) {
     check('share-clipboard','Share clipboard',s.shareClipboard !== false),
     check('show-local-apps','Show local always-on-top apps over remote desktops',s.showLocalApps !== false),
     check('local-pointer-dot','Show local pointer as dot when remote pointer is visible',s.localPointerDot !== false),
+    heading('ssh','SSH',app.sshProfileError || 'Manage tunnels and discover remote desktops through a bastion.'),
+    {id:'ssh-tunnels',type:'button',label:'SSH Tunnels…'},
+    ...[...(app.sshProfiles || [])].map(([host,profile],index)=>({
+      ...check('ssh-profile-'+index,profile.name,app.relayPreferences.sshEnabled.includes(host)),
+      description:[profile.status,...new Set(profile.targets.map(target=>target.host))].filter(Boolean).join(' · ')
+    })),
     heading('diagnose','Diagnose'),
     check('show-clipboard','Show shared clipboard',s.showClipboard !== false),
     check('show-sent-keys','Show sent keys, mouse buttons and remote mapping',s.showSentKeys !== false),

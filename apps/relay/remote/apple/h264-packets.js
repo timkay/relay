@@ -2,6 +2,24 @@
 // Reordering, bounded assembly and loss recovery are shared with HEVC.
 (() => {
   class H264Packets extends window.RelayApple.VideoPackets {
+    constructor(...args) {
+      super(...args);
+      this.idr = {single:0, aggregate:0, fragmentStarts:0, fragmentEnds:0,
+        fragmentMiddle:0, completePictures:0};
+    }
+    receive(packet) {
+      if (this.acceptsPayload(packet.type)) {
+        const bytes = packet.payload;
+        const type = bytes[0] & 31;
+        if (type === 5) this.idr.single++;
+        if ((type === 28 || type === 29) && bytes.length > 2 && (bytes[1] & 31) === 5) {
+          if (bytes[1] & 128) this.idr.fragmentStarts++;
+          else if (bytes[1] & 64) this.idr.fragmentEnds++;
+          else this.idr.fragmentMiddle++;
+        }
+      }
+      super.receive(packet);
+    }
     // Apple assigns payload type 123 to the selected H.264 bank (HEVC is 100).
     acceptsPayload(type) { return type === 123; }
     unitType(unit) { return unit[0] & 31; }
@@ -29,7 +47,10 @@
         };
         const units = type === 25 ? parse(3) : parse(1) || parse(3);
         if (!units) throw Error('Invalid H.264 aggregation');
-        for (const unit of units) this.add(source, unit.slice());
+        for (const unit of units) {
+          if (this.unitType(unit) === 5) this.idr.aggregate++;
+          this.add(source, unit.slice());
+        }
       } else if (type === 28 || type === 29) {
         const offset = type === 29 ? 4 : 2;
         if (bytes.length <= offset || bytes[1] & 32) throw Error('Invalid H.264 fragment');

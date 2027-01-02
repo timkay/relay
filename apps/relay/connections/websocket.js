@@ -13,6 +13,7 @@ export class WebSocketBridge extends FrameworkBridge {
         stream.error = (detail, retryable) => { route.retryable = retryable; fail(detail); };
         if (route.localReceive) { route.localStream = stream; route.localOpened?.(); }
         else if (route.preparedConnection) network.attachViewer(route, stream);
+        else if (route.sshHost && route.backend !== 'rdp') network.openSSH(route,stream);
         else if (route.backend === 'rdp') network.openRdp(route, stream);
         else network.open(route.id, route.host, route.port, stream);
       },

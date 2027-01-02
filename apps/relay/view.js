@@ -75,6 +75,8 @@ function receive(message) {
       : 'Available on Linux with GTK.';
     restartRequired = Boolean(message.settings.restartRequired);
     updateRestartButton();
+    byId('qt-acceleration-row').hidden = !message.settings.gtkSupported;
+    byId('disable-qt-acceleration').checked = message.settings.qtAcceleration !== true;
     const qt = message.settings.qt;
     byId('qt-status').textContent = qt?.status || 'Qt installation is available on Linux.';
     byId('qt-install-details').hidden = !qt?.canInstall || qt?.available;
@@ -99,6 +101,7 @@ byId('menu-button').onclick = () => {
 };
 byId('remote-discover').addEventListener('click', closeMenu);
 byId('workspace-mode').onchange = event => host('workspace-mode', {enabled:event.target.checked});
+byId('disable-qt-acceleration').onchange = event => host('disable-qt-acceleration', {enabled: event.target.checked});
 byId('disable-gtk-acceleration').onchange = event => host('disable-gtk-acceleration', {enabled: event.target.checked});
 byId('gtk-nvidia-bypass').onchange = event => host('gtk-nvidia-bypass', {enabled: event.target.checked});
 byId('share-clipboard').onchange = event => host('share-clipboard', {enabled: event.target.checked});
@@ -172,3 +175,136 @@ byId('menu').addEventListener('keydown', event => {
 });
 
 byId('keep-remote-awake').onchange = event => host('keep-remote-awake', {enabled: event.target.checked});
+
+// The layout window owns the profile editor. Passwords and private keys never enter this page.
+{
+  const editor = byId('ssh-tunnels'), form = byId('ssh-form');
+  const list = byId('ssh-profiles'), address = byId('ssh-address'), targets = byId('ssh-targets');
+  const enabled = byId('ssh-enabled'), status = byId('ssh-status');
+  const picker = byId('ssh-picker'), peers = byId('ssh-peers'), confirm = byId('ssh-confirm');
+  let profiles = [], original = '', selected = [], pending;
+
+  function updateControls() {
+    for (const control of form.elements) control.disabled = !!pending;
+    byId('ssh-close').disabled = false;
+    if (pending) return;
+    list.disabled = !profiles.length;
+    byId('ssh-remove').disabled = !original;
+    byId('ssh-add').disabled = !original;
+    byId('ssh-discover').disabled = !address.value.trim();
+    byId('ssh-save').disabled = !address.value.trim() || !targets.value.trim();
+  }
+
+  function edit(profile) {
+    original = profile?.address || '';
+    list.replaceChildren(...profiles.map(item => new Option(item.address, item.address)));
+    if (!original) list.add(new Option('New tunnel', ''));
+    list.value = original;
+    address.value = original;
+    targets.value = profile?.targets || '';
+    enabled.checked = profile?.enabled !== false;
+    selected = [];
+    status.textContent = '';
+    updateControls();
+  }
+
+  const entries = () => targets.value.split(/[,\s]+/).filter(Boolean);
+  const hostname = entry => entry.replace(/^[^@]+@/, '').replace(/:\d+$/, '').toLowerCase();
+
+  function request(operation, extra = {}) {
+    if (pending) return;
+    const hosts = new Set(entries().map(hostname));
+    pending = {operation, original, address:address.value.trim(), targets:targets.value.trim(),
+      enabled:enabled.checked, selected:selected.filter(name => hosts.has(name.toLowerCase())), ...extra};
+    status.textContent = operation === 'discover' ? 'Looking for targets…' : 'Working…';
+    updateControls();
+    host('sshEdit', pending);
+  }
+
+  function chooseTargets(found) {
+    peers.replaceChildren();
+    const existing = new Set(entries().map(hostname));
+    for (const peer of found) {
+      const row = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.value = peer.host;
+      check.checked = existing.has(peer.host.toLowerCase());
+      const ip = document.createElement('span');
+      ip.textContent = peer.address;
+      row.append(check, peer.host, ip);
+      peers.append(row);
+    }
+    if (peers.childElementCount) picker.showModal();
+    else status.textContent = 'No targets found. You can enter targets manually.';
+  }
+
+  byId('ssh-choose').onclick = () => {
+    const choices = [...peers.querySelectorAll('input')];
+    selected = choices.filter(input => input.checked).map(input => input.value);
+    const excluded = new Set(choices.filter(input => !input.checked).map(input => input.value.toLowerCase()));
+    const names = entries().filter(entry => !excluded.has(hostname(entry)));
+    const existing = new Set(names.map(hostname));
+    targets.value = names.concat(selected.filter(name => !existing.has(name.toLowerCase()))).join(', ');
+    picker.close();
+    updateControls();
+  };
+  byId('ssh-picker-cancel').onclick = () => picker.close();
+
+  function ask(title, prompt, action, fingerprint = '') {
+    byId('ssh-confirm-title').textContent = title;
+    byId('ssh-prompt').textContent = prompt;
+    byId('ssh-fingerprint').textContent = fingerprint;
+    byId('ssh-approve').textContent = action;
+    confirm.showModal();
+  }
+  byId('ssh-decline').onclick = () => confirm.close();
+  byId('ssh-approve').onclick = () => {
+    const fingerprint = byId('ssh-fingerprint').textContent;
+    confirm.close();
+    if (fingerprint) request('trust',{fingerprint});
+    else request('remove',{address:original});
+  };
+  byId('ssh-remove').onclick = () => ask('Remove tunnel?', 'Remove ' + original + ' from Relay?', 'Remove');
+  byId('ssh-open').onclick = () => { closeMenu(); host('sshEdit',{operation:'open'}); };
+  byId('ssh-add').onclick = () => { edit(); address.focus(); };
+  list.onchange = () => edit(profiles.find(item => item.address === list.value));
+  form.oninput = event => {
+    if (event.target === address) selected = [];
+    status.textContent = '';
+    updateControls();
+  };
+  form.onsubmit = event => { event.preventDefault(); request('save'); };
+  byId('ssh-discover').onclick = () => request('discover');
+  byId('ssh-close').onclick = () => editor.close();
+  editor.onclose = () => {
+    pending = null;
+    host('sshEdit',{operation:'cancel'});
+  };
+
+  window.openSSHTunnels = data => {
+    if (editor.open) return;
+    profiles = data.profiles || [];
+    edit(profiles[0]);
+    status.textContent = data.error || '';
+    editor.showModal();
+    if (!profiles.length) address.focus();
+  };
+  window.sshEditResult = result => {
+    if (!editor.open || !pending) return;
+    const requested = pending;
+    pending = null;
+    updateControls();
+    status.textContent = result.error || '';
+    if (result.fingerprint) {
+      ask('Trust this SSH server?', 'Verify the fingerprint for ' + (result.diagnostic || requested.address) +
+        ' with the server owner before trusting it.', 'Trust and continue', result.fingerprint);
+    } else if (result.error) return;
+    else if (result.peers) chooseTargets(result.peers);
+    else if (result.profiles) {
+      profiles = result.profiles;
+      edit(profiles.find(item => item.address === requested.address) || profiles[0]);
+      status.textContent = requested.operation === 'remove' ? 'Tunnel removed.' : 'Tunnel saved.';
+    }
+  };
+}

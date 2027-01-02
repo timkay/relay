@@ -19,13 +19,15 @@ export class MediaSocket {
     if (!control || control.connecting || route.backend !== 'apple') throw Error('Apple control connection is not ready');
     const port = route.port + (kind === 'video' ? 1 : 0);
     if (port > 65535) throw Error('Invalid Apple media port');
-    this.socket = network.socket(2);
+    this.forward = control.forward;
+    this.socket = this.forward ? this.forward.media[port - route.port].socket : network.socket(2);
     try {
       // A 4K intra frame arrives as a short burst. Let the OS absorb it while
       // the GUI services other sockets; this is a receive buffer, not a frame.
       const capacity = new Int32Array([4 * 1024 * 1024]);
       network.api.setsockopt(this.socket, network.windows || network.mac ? 65535 : 1,
         network.windows || network.mac ? 0x1002 : 8, capacity.buffer, 4);
+      if (this.forward) return this.setPerformanceLogging(globalThis.RelayDiagnostics?.enabled === true);
       const local = new ArrayBuffer(16), length = new Uint32Array([16]);
       if (network.api.getsockname(control.socket, local, length.buffer)) throw Error('Cannot find local media interface');
       new DataView(local).setUint16(2, port);
@@ -119,5 +121,5 @@ export class MediaSocket {
       }
     } else this.socketError('send', 0);
   }
-  close() { if (this.socket !== undefined) { this.network.closeSocket(this.socket); this.socket = undefined; } }
+  close() { if (this.socket !== undefined) { if (!this.forward) this.network.closeSocket(this.socket); else this.network.events?.remove(this.socket); this.socket = undefined; } }
 }

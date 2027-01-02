@@ -12,6 +12,11 @@ export function rdpFailure(code, detail, connected = false, phase = '') {
     const context = phase ? ' during ' + phase : ' (logged off)';
     return Object.assign(Error('The server ended the RDP session' + context + '. (RDP 0x' + reason.toString(16) + ')'), {retryable:false});
   }
+  if (kind === 1 && reason === 0x112f) {
+    detail = 'The remote computer could not encode its display (RDP 0x112f). '
+      + 'For GNOME Remote Login, try this command on the remote computer as the desktop user, then reconnect.\n'
+      + 'systemctl --user restart gnome-remote-desktop-handover.service';
+  }
   if (kind === 1 && reason === 0x10ea) {
     return Object.assign(Error('The server rejected the client’s RDP capabilities during graphics negotiation. (RDP 0x10ea)'), {retryable:false});
   }

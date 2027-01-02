@@ -1,5 +1,5 @@
 {
-  "version": "0.1.628",
+  "version": "0.1.639",
   "title": "Relay",
   "logging": {
     "categories": [
@@ -25,6 +25,7 @@
   "identifier": "com.thingcontrol.relay",
   "update_worker_arguments": [
     "rdp-worker",
+    "ssh-worker",
     "qt-viewer-owner"
   ],
   "executable": "NicotineRelay",

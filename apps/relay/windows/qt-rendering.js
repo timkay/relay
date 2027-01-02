@@ -1,7 +1,6 @@
-// Qt can abort when a hidden viewer first maps or remaps on this NVIDIA
-// driver. Keep both the Qt Quick scene graph and Chromium off that GL path.
-export function viewerRendering(driver, flags = '') {
-  if (driver.trim() !== '580.196.07') return {};
+// Software presentation avoids startup crashes on the Qt OpenGL path.
+export function viewerRendering(accelerated = false, flags = '') {
+  if (accelerated === true) return {};
   return {
     QT_QUICK_BACKEND: 'software',
     QT_XCB_GL_INTEGRATION: 'none',
